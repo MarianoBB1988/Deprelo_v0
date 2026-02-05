@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Edit, Trash2, Users, Loader2 } from "lucide-react"
+import { Plus, Edit, Trash2, Users, Loader2, Search } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
 interface Cliente {
@@ -34,12 +34,17 @@ interface Cliente {
   fecha_actualizacion: string
 }
 
-const ClientesView: React.FC = () => {
+interface ClientesViewProps {
+  onRestrictedAction?: () => void;
+}
+
+const ClientesView: React.FC<ClientesViewProps> = ({ onRestrictedAction }) => {
   const { toast } = useToast()
   const [clientes, setClientes] = useState<Cliente[]>([])
   const [loading, setLoading] = useState(true)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingCliente, setEditingCliente] = useState<Cliente | null>(null)
+  const [searchTerm, setSearchTerm] = useState("")
   const [formData, setFormData] = useState({
     nombre: "",
     rut: "",
@@ -55,23 +60,35 @@ const ClientesView: React.FC = () => {
   const cargarClientes = async () => {
     try {
       setLoading(true)
+      console.log('🔄 Iniciando carga de clientes...')
+      
       const response = await fetch('/api/clientes')
+      console.log('📡 Response status:', response.status)
+      
+      if (!response.ok) {
+        console.error('❌ Response not ok:', response.status, response.statusText)
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+      
       const result = await response.json()
+      console.log('📋 API Result:', result)
       
       if (result.success) {
+        console.log('✅ Clientes cargados correctamente:', result.data.length)
         setClientes(result.data)
       } else {
+        console.error('❌ API returned error:', result)
         toast({
           title: "Error",
-          description: "No se pudieron cargar los clientes",
+          description: result.error || "No se pudieron cargar los clientes",
           variant: "destructive",
         })
       }
     } catch (error) {
-      console.error('Error cargando clientes:', error)
+      console.error('💥 Error cargando clientes:', error)
       toast({
         title: "Error",
-        description: "Error de conexión con el servidor",
+        description: error instanceof Error ? error.message : "Error de conexión con el servidor",
         variant: "destructive",
       })
     } finally {
@@ -225,21 +242,33 @@ const ClientesView: React.FC = () => {
     setEditingCliente(null)
   }
 
+  // Filtrar clientes basado en el término de búsqueda
+  const clientesFiltrados = clientes.filter(cliente => 
+    cliente.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    cliente.rut.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    cliente.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    cliente.telefono.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (cliente.ciudad && cliente.ciudad.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (cliente.region && cliente.region.toLowerCase().includes(searchTerm.toLowerCase()))
+  )
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        <span className="ml-2">Cargando clientes...</span>
+      <div className="flex items-center justify-center h-64 p-4">
+        <div className="flex flex-col items-center space-y-3">
+          <Loader2 className="h-8 w-8 animate-spin" />
+          <span className="text-sm sm:text-base">Cargando clientes...</span>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+      <div className="flex flex-col space-y-4 sm:flex-row sm:justify-between sm:items-center sm:space-y-0">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Gestión de Clientes</h1>
-          <p className="text-muted-foreground">Administra la información de tus clientes</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Gestión de Clientes</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Administra la información de tus clientes</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
           setIsDialogOpen(open)
@@ -251,14 +280,14 @@ const ClientesView: React.FC = () => {
               Nuevo Cliente
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="mx-4 sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingCliente ? "Editar Cliente" : "Nuevo Cliente"}</DialogTitle>
               <DialogDescription>Ingresa la información del cliente</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit}>
               <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="nombre">Nombre</Label>
                     <Input
@@ -280,7 +309,7 @@ const ClientesView: React.FC = () => {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
                     <Input
@@ -312,7 +341,7 @@ const ClientesView: React.FC = () => {
                     placeholder="Dirección completa"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="ciudad">Ciudad</Label>
                     <Input
@@ -355,51 +384,122 @@ const ClientesView: React.FC = () => {
         </Dialog>
       </div>
 
+      {/* Barra de búsqueda */}
+      <div className="flex flex-col space-y-3 sm:flex-row sm:items-center sm:space-y-0 sm:space-x-4">
+        <div className="relative flex-1 max-w-full sm:max-w-sm">
+          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar clientes..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-8 w-full"
+          />
+        </div>
+        <div className="flex items-center justify-between sm:justify-start space-x-2">
+          {searchTerm && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setSearchTerm("")}
+            >
+              Limpiar
+            </Button>
+          )}
+          <div className="text-sm text-muted-foreground whitespace-nowrap">
+            {clientesFiltrados.length} de {clientes.length} cliente{clientes.length !== 1 ? 's' : ''}
+          </div>
+        </div>
+      </div>
+
       <Card>
         <CardHeader>
-          <CardTitle>Clientes Registrados</CardTitle>
-          <CardDescription>Lista de todos los clientes en el sistema</CardDescription>
+          <CardTitle className="text-lg sm:text-xl">Clientes Registrados</CardTitle>
+          <CardDescription className="text-sm">Lista de todos los clientes en el sistema</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
+        <CardContent className="p-0 sm:p-6">
+          <div className="overflow-x-auto">
+            <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead>RUT</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Teléfono</TableHead>
-                <TableHead>Ciudad</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
+                <TableHead className="min-w-[150px]">Nombre</TableHead>
+                <TableHead className="min-w-[120px]">RUT</TableHead>
+                <TableHead className="min-w-[180px] hidden sm:table-cell">Email</TableHead>
+                <TableHead className="min-w-[120px] hidden md:table-cell">Teléfono</TableHead>
+                <TableHead className="min-w-[100px] hidden lg:table-cell">Ciudad</TableHead>
+                <TableHead className="min-w-[80px]">Estado</TableHead>
+                <TableHead className="text-right min-w-[100px]">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {clientes.map((cliente) => (
-                <TableRow key={cliente.id}>
-                  <TableCell className="font-medium">{cliente.nombre}</TableCell>
-                  <TableCell>{cliente.rut}</TableCell>
-                  <TableCell>{cliente.email}</TableCell>
-                  <TableCell>{cliente.telefono}</TableCell>
-                  <TableCell>{cliente.ciudad || "N/A"}</TableCell>
-                  <TableCell>
-                    <Badge variant={cliente.activo ? "default" : "secondary"}>
-                      {cliente.activo ? "Activo" : "Inactivo"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button variant="outline" size="sm" onClick={() => handleEdit(cliente)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(cliente.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+              {clientesFiltrados.length > 0 ? (
+                clientesFiltrados.map((cliente) => (
+                  <TableRow key={cliente.id}>
+                    <TableCell className="font-medium">
+                      <div>
+                        <div className="font-medium">{cliente.nombre}</div>
+                        <div className="text-sm text-muted-foreground sm:hidden">
+                          {cliente.email}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div>
+                        <div>{cliente.rut}</div>
+                        <div className="text-sm text-muted-foreground md:hidden">
+                          {cliente.telefono}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">{cliente.email}</TableCell>
+                    <TableCell className="hidden md:table-cell">{cliente.telefono}</TableCell>
+                    <TableCell className="hidden lg:table-cell">{cliente.ciudad || "N/A"}</TableCell>
+                    <TableCell>
+                      <Badge variant={cliente.activo ? "default" : "secondary"} className="text-xs">
+                        {cliente.activo ? "Activo" : "Inactivo"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1 sm:gap-2">
+                        <Button variant="outline" size="sm" onClick={() => handleEdit(cliente)}>
+                          <Edit className="h-4 w-4" />
+                          <span className="sr-only">Editar</span>
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => handleDelete(cliente.id)}>
+                          <Trash2 className="h-4 w-4" />
+                          <span className="sr-only">Eliminar</span>
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-24 text-center">
+                    <div className="flex flex-col items-center justify-center space-y-2 text-muted-foreground">
+                      <Search className="h-8 w-8" />
+                      <div>
+                        {searchTerm 
+                          ? `No se encontraron clientes que coincidan con "${searchTerm}"`
+                          : "No hay clientes registrados"
+                        }
+                      </div>
+                      {searchTerm && (
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => setSearchTerm("")}
+                          className="mt-2"
+                        >
+                          Limpiar búsqueda
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

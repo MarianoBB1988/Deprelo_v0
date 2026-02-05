@@ -2,12 +2,12 @@
   "name": "my-v0-project",
   "version": "0.1.0",
   "private": true,
- "scripts": {
-  "build": "next build",
-  "dev": "next dev",
-  "lint": "next lint",
-  "start": "next start"
-},
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "lint": "next lint",
+    "start": "next start"
+  },
   "dependencies": {
     "@google-cloud/local-auth": "^3.0.1",
     "@hookform/resolvers": "^3.9.1",
@@ -42,6 +42,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "autoprefixer": "^10.4.20",
     "bcrypt": "^6.0.0",
+    "bcryptjs": "^3.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.0.4",
@@ -56,6 +57,7 @@
     "jspdf": "^3.0.1",
     "jspdf-autotable": "^5.0.2",
     "lucide-react": "^0.454.0",
+    "mercadopago": "^2.9.0",
     "mysql2": "^3.14.2",
     "next": "15.2.4",
     "next-themes": "latest",

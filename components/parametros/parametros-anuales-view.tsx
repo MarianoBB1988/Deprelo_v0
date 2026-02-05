@@ -38,7 +38,11 @@ interface Categoria {
   nombre: string
 }
 
-const ParametrosAnualesView: React.FC = () => {
+interface ParametrosAnualesViewProps {
+  onRestrictedAction?: () => void;
+}
+
+const ParametrosAnualesView: React.FC<ParametrosAnualesViewProps> = ({ onRestrictedAction }) => {
   const { toast } = useToast()
   const [parametros, setParametros] = useState<ParametroAnual[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
@@ -284,21 +288,22 @@ const ParametrosAnualesView: React.FC = () => {
   const añosDisponibles = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - 3 + i)
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Parámetros Fiscales Anuales</h1>
-          <p className="text-muted-foreground">Gestiona los parámetros de amortización según normativa DGI Uruguay</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Parámetros Fiscales Anuales</h1>
+          <p className="text-muted-foreground text-sm sm:text-base">Gestiona los parámetros de amortización según normativa DGI Uruguay</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <Dialog open={isCopyYearDialogOpen} onOpenChange={setIsCopyYearDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline">
+              <Button variant="outline" className="w-full sm:w-auto text-sm">
                 <Copy className="mr-2 h-4 w-4" />
-                Copiar Año
+                <span className="hidden sm:inline">Copiar Año</span>
+                <span className="sm:hidden">Copiar</span>
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="mx-4 sm:mx-0">
               <DialogHeader>
                 <DialogTitle>Copiar Parámetros de Año</DialogTitle>
                 <DialogDescription>
@@ -378,12 +383,13 @@ const ParametrosAnualesView: React.FC = () => {
             if (!open) resetForm()
           }}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="w-full sm:w-auto text-sm">
                 <Plus className="mr-2 h-4 w-4" />
-                Nuevo Parámetro
+                <span className="hidden sm:inline">Nuevo Parámetro</span>
+                <span className="sm:hidden">Nuevo</span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
+            <DialogContent className="mx-4 sm:mx-0 sm:max-w-[600px]">
               <DialogHeader>
                 <DialogTitle>{editingParametro ? "Editar Parámetro" : "Nuevo Parámetro Fiscal"}</DialogTitle>
                 <DialogDescription>Configure los parámetros de amortización para una categoría específica</DialogDescription>
@@ -422,7 +428,7 @@ const ParametrosAnualesView: React.FC = () => {
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="vida_util_anos">Vida Útil (años)</Label>
                       <Input
@@ -511,20 +517,20 @@ const ParametrosAnualesView: React.FC = () => {
 
       {/* Selector de año */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+            <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
             Año Fiscal
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-4">
-            <Label htmlFor="año_selector">Seleccionar año:</Label>
+        <CardContent className="pt-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+            <Label htmlFor="año_selector" className="text-sm">Seleccionar año:</Label>
             <Select
               value={añoSeleccionado.toString()}
               onValueChange={(value) => setAñoSeleccionado(parseInt(value))}
             >
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-full sm:w-[180px] text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -541,49 +547,61 @@ const ParametrosAnualesView: React.FC = () => {
 
       {/* Tabla de parámetros */}
       <Card>
-        <CardHeader>
-          <CardTitle>Parámetros Fiscales {añoSeleccionado}</CardTitle>
-          <CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg sm:text-xl">Parámetros Fiscales {añoSeleccionado}</CardTitle>
+          <CardDescription className="text-sm">
             Parámetros de amortización según normativa DGI Uruguay para el año {añoSeleccionado}
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
+        <CardContent className="pt-0">
+          <div className="overflow-x-auto">
+            <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Categoría</TableHead>
-                <TableHead>Vida Útil</TableHead>
-                <TableHead>Método</TableHead>
-                <TableHead>Valor Residual</TableHead>
-                <TableHead>Tasa Anual</TableHead>
-                <TableHead>Coef. Ajuste</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
+                <TableHead className="text-xs sm:text-sm">Categoría</TableHead>
+                <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Vida Útil</TableHead>
+                <TableHead className="text-xs sm:text-sm hidden md:table-cell">Método</TableHead>
+                <TableHead className="text-xs sm:text-sm hidden lg:table-cell">Valor Residual</TableHead>
+                <TableHead className="text-xs sm:text-sm">Tasa Anual</TableHead>
+                <TableHead className="text-xs sm:text-sm hidden xl:table-cell">Coef. Ajuste</TableHead>
+                <TableHead className="text-xs sm:text-sm text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {parametros.map((parametro) => (
                 <TableRow key={parametro.id}>
-                  <TableCell className="font-medium">{parametro.categoria_nombre}</TableCell>
-                  <TableCell>{parametro.vida_util_anos} años</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{getMetodoLabel(parametro.metodo_amortizacion)}</Badge>
+                  <TableCell className="font-medium text-sm">
+                    <div>
+                      <div>{parametro.categoria_nombre}</div>
+                      <div className="sm:hidden text-xs text-muted-foreground mt-1">
+                        {parametro.vida_util_anos} años - {formatPercentage(parametro.tasa_anual_porcentaje)}
+                      </div>
+                      <div className="md:hidden text-xs text-muted-foreground">
+                        {getMetodoLabel(parametro.metodo_amortizacion)}
+                      </div>
+                    </div>
                   </TableCell>
-                  <TableCell>{formatPercentage(parametro.valor_residual_porcentaje)}</TableCell>
-                  <TableCell>{formatPercentage(parametro.tasa_anual_porcentaje)}</TableCell>
-                  <TableCell>
-                    <Badge variant={Number(parametro.coeficiente_ajuste) !== 1 ? "secondary" : "outline"}>
+                  <TableCell className="hidden sm:table-cell text-sm">{parametro.vida_util_anos} años</TableCell>
+                  <TableCell className="hidden md:table-cell text-sm">
+                    <Badge variant="outline" className="text-xs">{getMetodoLabel(parametro.metodo_amortizacion)}</Badge>
+                  </TableCell>
+                  <TableCell className="hidden lg:table-cell text-sm">{formatPercentage(parametro.valor_residual_porcentaje)}</TableCell>
+                  <TableCell className="text-sm font-semibold">{formatPercentage(parametro.tasa_anual_porcentaje)}</TableCell>
+                  <TableCell className="hidden xl:table-cell text-sm">
+                    <Badge variant={Number(parametro.coeficiente_ajuste) !== 1 ? "secondary" : "outline"} className="text-xs">
                       {Number(parametro.coeficiente_ajuste).toFixed(3)}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="outline" size="sm" onClick={() => handleEdit(parametro)}>
-                      <Edit className="h-4 w-4" />
+                    <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={() => handleEdit(parametro)}>
+                      <Edit className="h-3 w-3" />
                     </Button>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

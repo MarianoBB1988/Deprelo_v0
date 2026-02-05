@@ -33,7 +33,7 @@ export interface AuthResult {
 // ============================================
 
 export class AuthService {
-  private static readonly JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'
+  private static readonly JWT_SECRET = process.env.JWT_SECRET || 'tu-clave-jwt-ultra-segura-de-al-menos-32-caracteres-muy-larga-y-compleja-2024'
   private static readonly JWT_EXPIRES_IN = '24h'
 
   // Registrar nuevo usuario con su propio tenant
@@ -172,8 +172,19 @@ export class AuthService {
   // Verificar token JWT
   static verifyToken(token: string): UserToken | null {
     try {
-      const decoded = jwt.verify(token, this.JWT_SECRET) as UserToken
-      return decoded
+      const decoded = jwt.verify(token, this.JWT_SECRET) as any
+      
+      // Mapear 'id' a 'userId' para compatibilidad
+      const userToken: UserToken = {
+        userId: decoded.id,
+        email: decoded.email,
+        nombre: decoded.nombre,
+        rol: decoded.rol,
+        iat: decoded.iat,
+        exp: decoded.exp
+      }
+      
+      return userToken
     } catch (error) {
       return null
     }

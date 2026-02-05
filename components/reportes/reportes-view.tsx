@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Download, FileText, BarChart3, PieChart, Calculator, TrendingDown } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
-export function ReportesView() {
+export function ReportesView({ onRestrictedAction }: { onRestrictedAction?: () => void }) {
   const { toast } = useToast()
   const [selectedReport, setSelectedReport] = useState("resumen")
   const [selectedYear, setSelectedYear] = useState("2025")
@@ -162,7 +162,7 @@ export function ReportesView() {
             }))
             
             summary.activosRegistrados = data.length
-            summary.totalActivos = data.reduce((sum, item) => sum + item.valor, 0)
+            summary.totalActivos = data.reduce((sum: number, item: any) => sum + (typeof item.valor === 'number' ? item.valor : Number(item.valor) || 0), 0)
           }
           break
 
@@ -325,40 +325,40 @@ export function ReportesView() {
       case "resumen":
         return (
           <TableRow>
-            <TableHead>Descripción</TableHead>
-            <TableHead>Valor</TableHead>
-            <TableHead>Tipo</TableHead>
+            <TableHead className="text-xs sm:text-sm">Descripción</TableHead>
+            <TableHead className="text-xs sm:text-sm">Valor</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Tipo</TableHead>
           </TableRow>
         )
       case "amortizaciones":
         return (
           <TableRow>
-            <TableHead>Activo</TableHead>
-            <TableHead>Cliente</TableHead>
-            <TableHead>Período</TableHead>
-            <TableHead>Cuota</TableHead>
-            <TableHead>Valor Inicial</TableHead>
-            <TableHead>Valor Final</TableHead>
+            <TableHead className="text-xs sm:text-sm">Activo</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Cliente</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden md:table-cell">Período</TableHead>
+            <TableHead className="text-xs sm:text-sm">Cuota</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden lg:table-cell">Valor Inicial</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden lg:table-cell">Valor Final</TableHead>
           </TableRow>
         )
       case "activos":
         return (
           <TableRow>
-            <TableHead>Nombre</TableHead>
-            <TableHead>Categoría</TableHead>
-            <TableHead>Cliente</TableHead>
-            <TableHead>Valor</TableHead>
-            <TableHead>Fecha Adquisición</TableHead>
-            <TableHead>Estado</TableHead>
+            <TableHead className="text-xs sm:text-sm">Nombre</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden md:table-cell">Categoría</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Cliente</TableHead>
+            <TableHead className="text-xs sm:text-sm">Valor</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden lg:table-cell">Fecha Adquisición</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden md:table-cell">Estado</TableHead>
           </TableRow>
         )
       case "clientes":
         return (
           <TableRow>
-            <TableHead>Cliente</TableHead>
-            <TableHead>Cantidad</TableHead>
-            <TableHead>Valor Total</TableHead>
-            <TableHead>Valor Contable</TableHead>
+            <TableHead className="text-xs sm:text-sm">Cliente</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Cantidad</TableHead>
+            <TableHead className="text-xs sm:text-sm">Valor Total</TableHead>
+            <TableHead className="text-xs sm:text-sm hidden md:table-cell">Valor Contable</TableHead>
           </TableRow>
         )
       default:
@@ -370,7 +370,7 @@ export function ReportesView() {
     if (!reportData.length) {
       return (
         <TableRow>
-          <TableCell colSpan={6} className="text-center">
+          <TableCell colSpan={6} className="text-center text-sm py-8">
             No hay datos para mostrar
           </TableCell>
         </TableRow>
@@ -382,10 +382,17 @@ export function ReportesView() {
         case "resumen":
           return (
             <TableRow key={index}>
-              <TableCell className="font-medium">{item.descripcion}</TableCell>
-              <TableCell>{formatCurrency(item.valor)}</TableCell>
-              <TableCell>
-                <Badge variant={item.tipo === 'Valor' ? 'default' : item.tipo === 'Amortización' ? 'destructive' : 'secondary'}>
+              <TableCell className="font-medium text-sm">
+                <div>
+                  <div>{item.descripcion}</div>
+                  <div className="sm:hidden text-xs text-muted-foreground mt-1">
+                    Tipo: {item.tipo}
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell className="text-sm font-semibold">{formatCurrency(item.valor)}</TableCell>
+              <TableCell className="hidden sm:table-cell text-sm">
+                <Badge variant={item.tipo === 'Valor' ? 'default' : item.tipo === 'Amortización' ? 'destructive' : 'secondary'} className="text-xs">
                   {item.tipo}
                 </Badge>
               </TableCell>
@@ -394,24 +401,41 @@ export function ReportesView() {
         case "amortizaciones":
           return (
             <TableRow key={index}>
-              <TableCell className="font-medium">{item.activo_nombre}</TableCell>
-              <TableCell>{item.cliente_nombre}</TableCell>
-              <TableCell>{item.periodo_mes}/{item.periodo_año}</TableCell>
-              <TableCell>{formatCurrency(item.cuota_amortizacion)}</TableCell>
-              <TableCell>{formatCurrency(item.valor_inicial)}</TableCell>
-              <TableCell>{formatCurrency(item.valor_final)}</TableCell>
+              <TableCell className="font-medium text-sm">
+                <div>
+                  <div>{item.activo_nombre}</div>
+                  <div className="sm:hidden text-xs text-muted-foreground mt-1">
+                    {item.cliente_nombre} - {item.periodo_mes}/{item.periodo_año}
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell className="hidden sm:table-cell text-sm">{item.cliente_nombre}</TableCell>
+              <TableCell className="hidden md:table-cell text-sm">{item.periodo_mes}/{item.periodo_año}</TableCell>
+              <TableCell className="text-sm font-semibold text-red-600">-{formatCurrency(item.cuota_amortizacion)}</TableCell>
+              <TableCell className="hidden lg:table-cell text-sm">{formatCurrency(item.valor_inicial)}</TableCell>
+              <TableCell className="hidden lg:table-cell text-sm">{formatCurrency(item.valor_final)}</TableCell>
             </TableRow>
           )
         case "activos":
           return (
             <TableRow key={index}>
-              <TableCell className="font-medium">{item.nombre}</TableCell>
-              <TableCell>{item.categoria}</TableCell>
-              <TableCell>{item.cliente}</TableCell>
-              <TableCell>{formatCurrency(item.valor)}</TableCell>
-              <TableCell>{formatDate(item.fechaAdquisicion)}</TableCell>
-              <TableCell>
-                <Badge variant={item.estado === 'Activo' ? 'default' : 'secondary'}>
+              <TableCell className="font-medium text-sm">
+                <div>
+                  <div>{item.nombre}</div>
+                  <div className="md:hidden text-xs text-muted-foreground mt-1">
+                    {item.categoria}
+                  </div>
+                  <div className="sm:hidden text-xs text-muted-foreground">
+                    {item.cliente} - {item.estado}
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell className="hidden md:table-cell text-sm">{item.categoria}</TableCell>
+              <TableCell className="hidden sm:table-cell text-sm">{item.cliente}</TableCell>
+              <TableCell className="text-sm font-semibold">{formatCurrency(item.valor)}</TableCell>
+              <TableCell className="hidden lg:table-cell text-sm">{formatDate(item.fechaAdquisicion)}</TableCell>
+              <TableCell className="hidden md:table-cell text-sm">
+                <Badge variant={item.estado === 'Activo' ? 'default' : 'secondary'} className="text-xs">
                   {item.estado}
                 </Badge>
               </TableCell>
@@ -420,10 +444,20 @@ export function ReportesView() {
         case "clientes":
           return (
             <TableRow key={index}>
-              <TableCell className="font-medium">{item.cliente}</TableCell>
-              <TableCell>{item.cantidad}</TableCell>
-              <TableCell>{formatCurrency(item.valor)}</TableCell>
-              <TableCell>{formatCurrency(item.valorContable)}</TableCell>
+              <TableCell className="font-medium text-sm">
+                <div>
+                  <div>{item.cliente}</div>
+                  <div className="sm:hidden text-xs text-muted-foreground mt-1">
+                    {item.cantidad} activos
+                  </div>
+                  <div className="md:hidden text-xs text-muted-foreground">
+                    Contable: {formatCurrency(item.valorContable)}
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell className="hidden sm:table-cell text-sm">{item.cantidad}</TableCell>
+              <TableCell className="text-sm font-semibold">{formatCurrency(item.valor)}</TableCell>
+              <TableCell className="hidden md:table-cell text-sm">{formatCurrency(item.valorContable)}</TableCell>
             </TableRow>
           )
         default:
@@ -433,24 +467,24 @@ export function ReportesView() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Reportes</h1>
-          <p className="text-muted-foreground">Genera y exporta reportes del sistema</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Reportes</h1>
+          <p className="text-muted-foreground text-sm sm:text-base">Genera y exporta reportes del sistema</p>
         </div>
       </div>
 
       {/* Configuración del reporte */}
       <Card>
-        <CardHeader>
-          <CardTitle>Configuración del Reporte</CardTitle>
-          <CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg sm:text-xl">Configuración del Reporte</CardTitle>
+          <CardDescription className="text-sm">
             Selecciona los parámetros para generar el reporte
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <CardContent className="pt-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div className="space-y-2">
               <label className="text-sm font-medium">Tipo de Reporte</label>
               <Select value={selectedReport} onValueChange={setSelectedReport}>
@@ -497,12 +531,12 @@ export function ReportesView() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-end gap-2">
-              <Button onClick={handleExportPDF}>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+              <Button onClick={handleExportPDF} className="text-sm">
                 <FileText className="mr-2 h-4 w-4" />
                 PDF
               </Button>
-              <Button variant="outline" onClick={handleExportExcel}>
+              <Button variant="outline" onClick={handleExportExcel} className="text-sm">
                 <Download className="mr-2 h-4 w-4" />
                 Excel
               </Button>
@@ -512,14 +546,14 @@ export function ReportesView() {
       </Card>
 
       {/* Resumen */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Activos</CardTitle>
-            <BarChart3 className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs sm:text-sm font-medium">Total Activos</CardTitle>
+            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(summaryData.totalActivos)}</div>
+            <div className="text-lg sm:text-2xl font-bold">{formatCurrency(summaryData.totalActivos)}</div>
             <p className="text-xs text-muted-foreground">
               {summaryData.activosRegistrados} activos registrados
             </p>
@@ -527,11 +561,11 @@ export function ReportesView() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Amortización Acumulada</CardTitle>
-            <TrendingDown className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs sm:text-sm font-medium">Amortización Acumulada</CardTitle>
+            <TrendingDown className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(summaryData.amortizacionAcumulada)}</div>
+            <div className="text-lg sm:text-2xl font-bold">{formatCurrency(summaryData.amortizacionAcumulada)}</div>
             <p className="text-xs text-muted-foreground">
               Año {selectedYear}
             </p>
@@ -539,11 +573,11 @@ export function ReportesView() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Valor Residual</CardTitle>
-            <Calculator className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs sm:text-sm font-medium">Valor Residual</CardTitle>
+            <Calculator className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(summaryData.valorResidual)}</div>
+            <div className="text-lg sm:text-2xl font-bold">{formatCurrency(summaryData.valorResidual)}</div>
             <p className="text-xs text-muted-foreground">
               Valor contable actual
             </p>
@@ -551,11 +585,11 @@ export function ReportesView() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Activos Registrados</CardTitle>
-            <PieChart className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs sm:text-sm font-medium">Activos Registrados</CardTitle>
+            <PieChart className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{summaryData.activosRegistrados}</div>
+            <div className="text-lg sm:text-2xl font-bold">{summaryData.activosRegistrados}</div>
             <p className="text-xs text-muted-foreground">
               Total de activos
             </p>
@@ -565,31 +599,33 @@ export function ReportesView() {
 
       {/* Tabla de datos */}
       <Card>
-        <CardHeader>
-          <CardTitle>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg sm:text-xl">
             {reportTypes.find(t => t.value === selectedReport)?.label} - {selectedYear}
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-sm">
             {selectedClient !== "todos" 
               ? `Datos filtrados para: ${clientes.find(c => c.id.toString() === selectedClient)?.nombre}`
               : "Todos los clientes"
             }
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {isLoading ? (
             <div className="flex justify-center items-center h-32">
               <div className="text-muted-foreground">Cargando datos...</div>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                {renderTableHeaders()}
-              </TableHeader>
-              <TableBody>
-                {renderTableRows()}
-              </TableBody>
-            </Table>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  {renderTableHeaders()}
+                </TableHeader>
+                <TableBody>
+                  {renderTableRows()}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

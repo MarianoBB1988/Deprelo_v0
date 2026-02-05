@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificación de Corrección - Deprelo</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            line-height: 1.6;
+            background: #f8f9fa;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status-box {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .success { background: #e8f5e8; border-color: #4caf50; }
+        .error { background: #ffebee; border-color: #f44336; }
+        .warning { background: #fff3e0; border-color: #ff9800; }
+        pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 14px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #2196f3;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 10px 10px 10px 0;
+        }
+        .btn:hover { background: #1976d2; }
+        .btn-success { background: #4caf50; }
+        .btn-warning { background: #ff9800; }
+        h1 { color: #333; }
+        h2 { color: #666; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛠️ Verificación de Corrección - Sistema de Suscripciones</h1>
+        
+        <div class="status-box success">
+            <h3>✅ Corrección Implementada</h3>
+            <p>El problema donde los usuarios con suscripción activa seguían viendo el mensaje de "período finalizado" ha sido corregido.</p>
+        </div>
+        
+        <h2>🧪 Pruebas de Verificación</h2>
+        
+        <div class="status-box">
+            <h3>1. Verificación Automática</h3>
+            <button onclick="verificarEstado()" class="btn">🔍 Verificar Estado Actual</button>
+            <div id="resultados" style="margin-top: 15px;"></div>
+        </div>
+        
+        <div class="status-box">
+            <h3>2. Enlaces de Prueba</h3>
+            <a href="/" class="btn">🏠 Ir a la Aplicación</a>
+            <a href="/login" class="btn btn-warning">🔑 Iniciar Sesión</a>
+            <a href="/upgrade" class="btn btn-success">💳 Página de Upgrade</a>
+        </div>
+        
+        <h2>📋 Pasos de Verificación Manual</h2>
+        
+        <div class="status-box">
+            <ol>
+                <li><strong>Sin suscripción:</strong>
+                    <ul>
+                        <li>Inicia sesión con usuario sin suscripción</li>
+                        <li>Intenta acceder a cualquier funcionalidad</li>
+                        <li>Debería aparecer modal de upgrade (si >7 días)</li>
+                    </ul>
+                </li>
+                <li><strong>Con suscripción:</strong>
+                    <ul>
+                        <li>Crea una suscripción usando /upgrade</li>
+                        <li>Accede a cualquier funcionalidad</li>
+                        <li><strong>NO debería aparecer modal de upgrade</strong></li>
+                    </ul>
+                </li>
+                <li><strong>Verificar datos:</strong>
+                    <ul>
+                        <li>Accede a Clientes, Activos, Reportes</li>
+                        <li>Todas las funciones deberían estar accesibles</li>
+                    </ul>
+                </li>
+            </ol>
+        </div>
+        
+        <h2>🔧 Cambios Implementados</h2>
+        
+        <div class="status-box">
+            <h4>1. Nuevo Endpoint: <code>/api/subscription-status</code></h4>
+            <ul>
+                <li>Verifica suscripción activa en BD</li>
+                <li>Calcula días de prueba restantes</li>
+                <li>Determina si el usuario puede usar la app</li>
+            </ul>
+            
+            <h4>2. Lógica Mejorada en <code>main-app.tsx</code></h4>
+            <ul>
+                <li>Verifica estado al cargar</li>
+                <li>Adapta modal según suscripción</li>
+                <li>Intercepta acciones solo si es necesario</li>
+            </ul>
+            
+            <h4>3. Componente ClientesView Actualizado</h4>
+            <ul>
+                <li>Agregada prop <code>onRestrictedAction</code></li>
+                <li>Consistente con otros componentes</li>
+            </ul>
+        </div>
+        
+        <div class="status-box success">
+            <h3>🎯 Resultado Esperado</h3>
+            <p><strong>Los usuarios con suscripción activa pueden usar todas las funciones sin restricciones y no ven el modal de "período finalizado".</strong></p>
+        </div>
+        
+    </div>
+    
+    <script>
+        async function verificarEstado() {
+            const resultDiv = document.getElementById('resultados');
+            resultDiv.innerHTML = '<p>🔄 Verificando...</p>';
+            
+            try {
+                const response = await fetch('/api/subscription-status');
+                const data = await response.json();
+                
+                let html = '<pre>';
+                
+                if (response.status === 401) {
+                    html += '⚠️ Usuario no autenticado\n';
+                    html += '💡 Inicia sesión para ver el estado completo\n\n';
+                    html += 'Status: ' + response.status + '\n';
+                    html += 'Respuesta: ' + JSON.stringify(data, null, 2);
+                } else if (data.success) {
+                    html += '✅ Endpoint funcionando correctamente\n\n';
+                    html += 'Suscripción activa: ' + (data.data.hasActiveSubscription ? '✅ SÍ' : '❌ NO') + '\n';
+                    html += 'Período expirado: ' + (data.data.isTrialExpired ? '⚠️ SÍ' : '✅ NO') + '\n';
+                    html += 'Puede usar app: ' + (data.data.canUseApp ? '✅ SÍ' : '❌ NO') + '\n';
+                    html += 'Días restantes: ' + data.data.trialDaysLeft + '\n\n';
+                    
+                    if (data.data.subscriptionInfo) {
+                        html += '📊 Info de suscripción:\n';
+                        html += '   ID: ' + data.data.subscriptionInfo.id + '\n';
+                        html += '   Estado: ' + data.data.subscriptionInfo.status + '\n';
+                        html += '   Próximo cobro: ' + data.data.subscriptionInfo.nextChargeAt + '\n';
+                    }
+                    
+                    html += '\n🎯 Resultado: ';
+                    if (data.data.canUseApp) {
+                        html += '✅ CORRECCIÓN FUNCIONANDO - Usuario puede usar la app';
+                    } else {
+                        html += '⚠️ Usuario necesita suscripción o está fuera del período de prueba';
+                    }
+                } else {
+                    html += '❌ Error: ' + data.error;
+                }
+                
+                html += '</pre>';
+                resultDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultDiv.innerHTML = '<pre>❌ Error de conexión: ' + error.message + '</pre>';
+            }
+        }
+        
+        // Verificar automáticamente al cargar
+        document.addEventListener('DOMContentLoaded', () => {
+            verificarEstado();
+        });
+    </script>
+</body>
+</html>

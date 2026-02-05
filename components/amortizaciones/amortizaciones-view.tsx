@@ -60,7 +60,11 @@ interface Cliente {
 type SortField = 'activo_nombre' | 'categoria_nombre' | 'cliente_nombre' | 'periodo_año' | 'periodo_mes' | 'valor_inicial' | 'cuota_amortizacion' | 'valor_final'
 type SortDirection = 'asc' | 'desc'
 
-const AmortizacionesView: React.FC = () => {
+interface AmortizacionesViewProps {
+  onRestrictedAction?: () => void;
+}
+
+const AmortizacionesView: React.FC<AmortizacionesViewProps> = ({ onRestrictedAction }) => {
   const { toast } = useToast()
   const [amortizaciones, setAmortizaciones] = useState<Amortizacion[]>([])
   const [activos, setActivos] = useState<Activo[]>([])
@@ -357,23 +361,24 @@ const AmortizacionesView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Amortizaciones</h1>
-          <p className="text-muted-foreground">Gestiona el cálculo y seguimiento de amortizaciones</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Amortizaciones</h1>
+          <p className="text-muted-foreground text-sm sm:text-base">Gestiona el cálculo y seguimiento de amortizaciones</p>
         </div>
         <Dialog open={isCalcularDialogOpen} onOpenChange={(open) => {
           setIsCalcularDialogOpen(open)
           if (!open) resetCalcularForm()
         }}>
           <DialogTrigger asChild>
-            <Button>
+            <Button className="w-full sm:w-auto">
               <Calculator className="mr-2 h-4 w-4" />
-              Calcular Amortizaciones
+              <span className="hidden sm:inline">Calcular Amortizaciones</span>
+              <span className="sm:hidden">Calcular</span>
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="mx-4 sm:mx-0 sm:max-w-[600px]">
             <DialogHeader>
               <DialogTitle>Calcular Amortizaciones</DialogTitle>
               <DialogDescription>
@@ -549,19 +554,20 @@ const AmortizacionesView: React.FC = () => {
 
       {/* Filtros */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+            <Filter className="h-4 w-4 sm:h-5 sm:w-5" />
             Filtros
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <CardContent className="pt-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             <div className="space-y-2">
-              <Label htmlFor="filtro_año">Año</Label>
+              <Label htmlFor="filtro_año" className="text-sm">Año</Label>
               <Input
                 id="filtro_año"
                 type="number"
+                className="text-sm"
                 value={filtros.año}
                 onChange={(e) => setFiltros({ ...filtros, año: e.target.value })}
                 min="2020"
@@ -569,12 +575,12 @@ const AmortizacionesView: React.FC = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="filtro_mes">Mes</Label>
+              <Label htmlFor="filtro_mes" className="text-sm">Mes</Label>
               <Select
                 value={filtros.mes}
                 onValueChange={(value) => setFiltros({ ...filtros, mes: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger className="text-sm">
                   <SelectValue placeholder="Todos los meses" />
                 </SelectTrigger>
                 <SelectContent>
@@ -645,9 +651,10 @@ const AmortizacionesView: React.FC = () => {
               </Select>
             </div>
           </div>
-          <div className="flex justify-end pt-4">
+          <div className="flex justify-center sm:justify-end pt-4">
             <Button 
-              variant="outline" 
+              variant="outline"
+              className="w-full sm:w-auto"
               onClick={() => setFiltros({
                 año: new Date().getFullYear().toString(),
                 mes: "all",
@@ -664,116 +671,134 @@ const AmortizacionesView: React.FC = () => {
 
       {/* Tabla de amortizaciones */}
       <Card>
-        <CardHeader>
-          <CardTitle>Amortizaciones Calculadas</CardTitle>
-          <CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg sm:text-xl">Amortizaciones Calculadas</CardTitle>
+          <CardDescription className="text-sm">
             Registro de las amortizaciones calculadas por período
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
-                  onClick={() => handleSort('periodo_año')}
-                >
-                  <div className="flex items-center">
-                    Período
-                    {getSortIcon('periodo_año')}
-                  </div>
-                </TableHead>
-                <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
-                  onClick={() => handleSort('activo_nombre')}
-                >
-                  <div className="flex items-center">
-                    Activo
-                    {getSortIcon('activo_nombre')}
-                  </div>
-                </TableHead>
-                <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
-                  onClick={() => handleSort('cliente_nombre')}
-                >
-                  <div className="flex items-center">
-                    Cliente
-                    {getSortIcon('cliente_nombre')}
-                  </div>
-                </TableHead>
-                <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
-                  onClick={() => handleSort('valor_inicial')}
-                >
-                  <div className="flex items-center">
-                    Valor Inicial
-                    {getSortIcon('valor_inicial')}
-                  </div>
-                </TableHead>
-                <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
-                  onClick={() => handleSort('cuota_amortizacion')}
-                >
-                  <div className="flex items-center">
-                    Cuota Amortización
-                    {getSortIcon('cuota_amortizacion')}
-                  </div>
-                </TableHead>
-                <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
-                  onClick={() => handleSort('valor_final')}
-                >
-                  <div className="flex items-center">
-                    Valor Final
-                    {getSortIcon('valor_final')}
-                  </div>
-                </TableHead>
-                <TableHead>Método</TableHead>
-                <TableHead>Automático</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {amortizacionesOrdenadas.map((amortizacion) => (
-                <TableRow key={amortizacion.id}>
-                  <TableCell className="font-medium">
-                    {getNombreMes(amortizacion.periodo_mes)} {amortizacion.periodo_año}
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      <div>{amortizacion.activo_nombre}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {amortizacion.categoria_nombre}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      <div>{amortizacion.cliente_nombre}</div>
-                      <div className="text-xs text-muted-foreground">{amortizacion.cliente_rut}</div>
-                    </div>
-                  </TableCell>
-                  <TableCell>{formatCurrency(amortizacion.valor_inicial)}</TableCell>
-                  <TableCell className="font-medium text-red-600">
-                    -{formatCurrency(amortizacion.cuota_amortizacion)}
-                  </TableCell>
-                  <TableCell>{formatCurrency(amortizacion.valor_final)}</TableCell>
-                  <TableCell>{getMetodoBadge(amortizacion.metodo_aplicado)}</TableCell>
-                  <TableCell>
-                    <Badge variant={amortizacion.calculado_automaticamente ? "default" : "secondary"}>
-                      {amortizacion.calculado_automaticamente ? "Sí" : "No"}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {amortizaciones.length === 0 && (
+        <CardContent className="pt-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center text-muted-foreground">
-                    No se encontraron amortizaciones para los filtros aplicados
-                  </TableCell>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none text-xs sm:text-sm"
+                    onClick={() => handleSort('periodo_año')}
+                  >
+                    <div className="flex items-center">
+                      Período
+                      {getSortIcon('periodo_año')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none text-xs sm:text-sm"
+                    onClick={() => handleSort('activo_nombre')}
+                  >
+                    <div className="flex items-center">
+                      Activo
+                      {getSortIcon('activo_nombre')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none text-xs sm:text-sm hidden sm:table-cell"
+                    onClick={() => handleSort('cliente_nombre')}
+                  >
+                    <div className="flex items-center">
+                      Cliente
+                      {getSortIcon('cliente_nombre')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none text-xs sm:text-sm hidden md:table-cell"
+                    onClick={() => handleSort('valor_inicial')}
+                  >
+                    <div className="flex items-center">
+                      <span className="hidden lg:inline">Valor Inicial</span>
+                      <span className="lg:hidden">V. Inicial</span>
+                      {getSortIcon('valor_inicial')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none text-xs sm:text-sm"
+                    onClick={() => handleSort('cuota_amortizacion')}
+                  >
+                    <div className="flex items-center">
+                      <span className="hidden lg:inline">Cuota Amortización</span>
+                      <span className="lg:hidden">Cuota</span>
+                      {getSortIcon('cuota_amortizacion')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none text-xs sm:text-sm hidden lg:table-cell"
+                    onClick={() => handleSort('valor_final')}
+                  >
+                    <div className="flex items-center">
+                      Valor Final
+                      {getSortIcon('valor_final')}
+                    </div>
+                  </TableHead>
+                  <TableHead className="text-xs sm:text-sm hidden xl:table-cell">Método</TableHead>
+                  <TableHead className="text-xs sm:text-sm hidden xl:table-cell">Automático</TableHead>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {amortizacionesOrdenadas.map((amortizacion) => (
+                  <TableRow key={amortizacion.id}>
+                    <TableCell className="font-medium text-xs sm:text-sm">
+                      <div>
+                        <div className="font-medium">{getNombreMes(amortizacion.periodo_mes)} {amortizacion.periodo_año}</div>
+                        <div className="sm:hidden text-xs text-muted-foreground mt-1">
+                          Cliente: {amortizacion.cliente_nombre}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs sm:text-sm">
+                      <div>
+                        <div className="font-medium">{amortizacion.activo_nombre}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {amortizacion.categoria_nombre}
+                        </div>
+                        <div className="sm:hidden text-xs text-muted-foreground mt-1">
+                          Cuota: -{formatCurrency(amortizacion.cuota_amortizacion)}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell text-xs sm:text-sm">
+                      <div>
+                        <div className="font-medium">{amortizacion.cliente_nombre}</div>
+                        <div className="text-xs text-muted-foreground">{amortizacion.cliente_rut}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell text-xs sm:text-sm">
+                      {formatCurrency(amortizacion.valor_inicial)}
+                    </TableCell>
+                    <TableCell className="font-medium text-red-600 text-xs sm:text-sm">
+                      <span className="font-semibold">-{formatCurrency(amortizacion.cuota_amortizacion)}</span>
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs sm:text-sm">
+                      {formatCurrency(amortizacion.valor_final)}
+                    </TableCell>
+                    <TableCell className="hidden xl:table-cell text-xs sm:text-sm">
+                      {getMetodoBadge(amortizacion.metodo_aplicado)}
+                    </TableCell>
+                    <TableCell className="hidden xl:table-cell text-xs sm:text-sm">
+                      <Badge variant={amortizacion.calculado_automaticamente ? "default" : "secondary"} className="text-xs">
+                        {amortizacion.calculado_automaticamente ? "Sí" : "No"}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {amortizaciones.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center text-muted-foreground text-sm py-8">
+                      No se encontraron amortizaciones para los filtros aplicados
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

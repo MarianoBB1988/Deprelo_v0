@@ -56,7 +56,11 @@ interface Cliente {
 type SortField = 'nombre' | 'categoria_nombre' | 'cliente_nombre' | 'valor_adquisicion' | 'fecha_adquisicion' | 'estado'
 type SortDirection = 'asc' | 'desc'
 
-const ActivosView: React.FC = () => {
+interface ActivosViewProps {
+  onRestrictedAction?: () => void;
+}
+
+const ActivosView: React.FC<ActivosViewProps> = ({ onRestrictedAction }) => {
   const { toast } = useToast()
   const [activos, setActivos] = useState<Activo[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
@@ -418,11 +422,11 @@ const ActivosView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+      <div className="flex flex-col space-y-4 sm:flex-row sm:justify-between sm:items-center sm:space-y-0">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Gestión de Activos</h1>
-          <p className="text-muted-foreground">Administra los activos fijos de tus clientes</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Gestión de Activos</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">Administra los activos fijos de tus clientes</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
           setIsDialogOpen(open)
@@ -434,14 +438,14 @@ const ActivosView: React.FC = () => {
               Nuevo Activo
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[700px]">
+          <DialogContent className="mx-4 sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingActivo ? "Editar Activo" : "Nuevo Activo"}</DialogTitle>
               <DialogDescription>Registra la información del activo fijo</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit}>
-              <div className="grid gap-4 py-4 max-h-[400px] overflow-y-auto">
-                <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="nombre">Nombre del Activo</Label>
                     <Input
@@ -601,14 +605,14 @@ const ActivosView: React.FC = () => {
       {/* Sección de Filtros */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Search className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+            <Search className="h-4 w-4 sm:h-5 sm:w-5" />
             Filtros y Búsqueda
           </CardTitle>
-          <CardDescription>Filtra y busca activos por diferentes criterios</CardDescription>
+          <CardDescription className="text-sm">Filtra y busca activos por diferentes criterios</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-2">
               <Label htmlFor="search">Buscar</Label>
               <Input
@@ -683,15 +687,16 @@ const ActivosView: React.FC = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Activos Registrados</CardTitle>
-          <CardDescription>Lista de todos los activos fijos en el sistema</CardDescription>
+          <CardTitle className="text-lg sm:text-xl">Activos Registrados</CardTitle>
+          <CardDescription className="text-sm">Lista de todos los activos fijos en el sistema</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
+        <CardContent className="p-0 sm:p-6">
+          <div className="overflow-x-auto">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
+                  className="cursor-pointer hover:bg-muted/50 select-none min-w-[150px] text-xs sm:text-sm"
                   onClick={() => handleSort('nombre')}
                 >
                   <div className="flex items-center">
@@ -700,7 +705,7 @@ const ActivosView: React.FC = () => {
                   </div>
                 </TableHead>
                 <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
+                  className="cursor-pointer hover:bg-muted/50 select-none min-w-[120px] text-xs sm:text-sm hidden sm:table-cell"
                   onClick={() => handleSort('categoria_nombre')}
                 >
                   <div className="flex items-center">
@@ -709,7 +714,7 @@ const ActivosView: React.FC = () => {
                   </div>
                 </TableHead>
                 <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
+                  className="cursor-pointer hover:bg-muted/50 select-none min-w-[130px] text-xs sm:text-sm hidden md:table-cell"
                   onClick={() => handleSort('cliente_nombre')}
                 >
                   <div className="flex items-center">
@@ -718,25 +723,25 @@ const ActivosView: React.FC = () => {
                   </div>
                 </TableHead>
                 <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
+                  className="cursor-pointer hover:bg-muted/50 select-none min-w-[120px] text-xs sm:text-sm"
                   onClick={() => handleSort('valor_adquisicion')}
                 >
                   <div className="flex items-center">
-                    Valor Adquisición
+                    Valor
                     {getSortIcon('valor_adquisicion')}
                   </div>
                 </TableHead>
                 <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
+                  className="cursor-pointer hover:bg-muted/50 select-none min-w-[120px] text-xs sm:text-sm hidden lg:table-cell"
                   onClick={() => handleSort('fecha_adquisicion')}
                 >
                   <div className="flex items-center">
-                    Fecha Adquisición
+                    Fecha Adq.
                     {getSortIcon('fecha_adquisicion')}
                   </div>
                 </TableHead>
                 <TableHead 
-                  className="cursor-pointer hover:bg-muted/50 select-none"
+                  className="cursor-pointer hover:bg-muted/50 select-none min-w-[80px] text-xs sm:text-sm"
                   onClick={() => handleSort('estado')}
                 >
                   <div className="flex items-center">
@@ -762,31 +767,46 @@ const ActivosView: React.FC = () => {
               ) : (
                 activosFiltrados.map((activo) => (
                   <TableRow key={activo.id}>
-                    <TableCell className="font-medium">
+                    <TableCell className="font-medium text-xs sm:text-sm">
                       <div>
-                        <div>{activo.nombre}</div>
+                        <div className="font-medium">{activo.nombre}</div>
                         {activo.numero_serie && (
                           <div className="text-xs text-muted-foreground">S/N: {activo.numero_serie}</div>
                         )}
+                        <div className="text-xs text-muted-foreground sm:hidden">
+                          {activo.categoria_nombre}
+                        </div>
+                        <div className="text-xs text-muted-foreground md:hidden">
+                          {activo.cliente_nombre}
+                        </div>
                       </div>
                     </TableCell>
-                    <TableCell>{activo.categoria_nombre}</TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell text-xs sm:text-sm">{activo.categoria_nombre}</TableCell>
+                    <TableCell className="hidden md:table-cell text-xs sm:text-sm">
                       <div>
                         <div>{activo.cliente_nombre}</div>
                         <div className="text-xs text-muted-foreground">{activo.cliente_rut}</div>
                       </div>
                     </TableCell>
-                    <TableCell>{formatCurrency(activo.valor_adquisicion)}</TableCell>
-                    <TableCell>{new Date(activo.fecha_adquisicion).toLocaleDateString('es-CL')}</TableCell>
-                    <TableCell>{getEstadoBadge(activo.estado)}</TableCell>
+                    <TableCell className="text-xs sm:text-sm">
+                      <div>
+                        <div>{formatCurrency(activo.valor_adquisicion)}</div>
+                        <div className="text-xs text-muted-foreground lg:hidden">
+                          {new Date(activo.fecha_adquisicion).toLocaleDateString('es-CL')}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell text-xs sm:text-sm">{new Date(activo.fecha_adquisicion).toLocaleDateString('es-CL')}</TableCell>
+                    <TableCell className="text-xs sm:text-sm">{getEstadoBadge(activo.estado)}</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex justify-end gap-1 sm:gap-2">
                         <Button variant="outline" size="sm" onClick={() => handleEdit(activo)}>
-                          <Edit className="h-4 w-4" />
+                          <Edit className="h-3 w-3 sm:h-4 sm:w-4" />
+                          <span className="sr-only">Editar</span>
                         </Button>
                         <Button variant="outline" size="sm" onClick={() => handleDelete(activo.id)}>
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3 w-3 sm:h-4 sm:w-4" />
+                          <span className="sr-only">Eliminar</span>
                         </Button>
                       </div>
                     </TableCell>
@@ -795,6 +815,7 @@ const ActivosView: React.FC = () => {
               )}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

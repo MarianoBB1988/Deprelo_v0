@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
   Dialog,
@@ -16,20 +15,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Badge } from "@/components/ui/badge"
-import { Plus, Edit, Trash2, Loader2 } from "lucide-react"
-import { useToast } from "@/hooks/use-toast"
+import { useToast } from "@/components/ui/use-toast"
+import { Loader2, Plus } from "lucide-react"
 
+// Agrega la interfaz Categoria
 interface Categoria {
-  id: number
-  nombre: string
-  descripcion?: string
-  activo: boolean
-  fecha_creacion: string
-  fecha_actualizacion: string
+  id: number;
+  nombre: string;
+  descripcion?: string;
 }
 
-const CategoriasView: React.FC = () => {
+interface CategoriasViewProps {
+  onRestrictedAction?: () => void;
+}
+const CategoriasView: React.FC<CategoriasViewProps> = ({ onRestrictedAction }) => {
   const { toast } = useToast()
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [loading, setLoading] = useState(true)
@@ -76,7 +75,8 @@ const CategoriasView: React.FC = () => {
   // Manejar envío del formulario
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-
+    setLoading(true)
+    
     try {
       const datos = {
         nombre: formData.nombre,
@@ -101,12 +101,20 @@ const CategoriasView: React.FC = () => {
             description: "La categoría se ha actualizado correctamente.",
           })
           await cargarCategorias()
+          setIsDialogOpen(false)
+          setEditingCategoria(null)
+          setFormData({ nombre: "", descripcion: "" })
         } else {
-          toast({
-            title: "Error",
-            description: result.error || "No se pudo actualizar la categoría",
-            variant: "destructive",
-          })
+          // Si hay error de permisos, ejecutar onRestrictedAction
+          if (result.error && result.error.includes('suscripción') && onRestrictedAction) {
+            onRestrictedAction()
+          } else {
+            toast({
+              title: "Error",
+              description: result.error || "No se pudo actualizar la categoría",
+              variant: "destructive",
+            })
+          }
         }
       } else {
         // Crear nueva categoría
@@ -126,25 +134,30 @@ const CategoriasView: React.FC = () => {
             description: "La nueva categoría se ha creado correctamente.",
           })
           await cargarCategorias()
+          setIsDialogOpen(false)
+          setFormData({ nombre: "", descripcion: "" })
         } else {
-          toast({
-            title: "Error",
-            description: result.error || "No se pudo crear la categoría",
-            variant: "destructive",
-          })
+          // Si hay error de permisos, ejecutar onRestrictedAction
+          if (result.error && result.error.includes('suscripción') && onRestrictedAction) {
+            onRestrictedAction()
+          } else {
+            toast({
+              title: "Error",
+              description: result.error || "No se pudo crear la categoría",
+              variant: "destructive",
+            })
+          }
         }
       }
-
-      setIsDialogOpen(false)
-      setEditingCategoria(null)
-      setFormData({ nombre: "", descripcion: "" })
     } catch (error) {
-      console.error('Error enviando formulario:', error)
+      console.error('Error cargando categorías:', error)
       toast({
         title: "Error",
         description: "Error de conexión con el servidor",
         variant: "destructive",
       })
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -172,11 +185,16 @@ const CategoriasView: React.FC = () => {
         })
         await cargarCategorias()
       } else {
-        toast({
-          title: "Error",
-          description: result.error || "No se pudo eliminar la categoría",
-          variant: "destructive",
-        })
+        // Si hay error de permisos, ejecutar onRestrictedAction
+        if (result.error && result.error.includes('suscripción') && onRestrictedAction) {
+          onRestrictedAction()
+        } else {
+          toast({
+            title: "Error",
+            description: result.error || "No se pudo eliminar la categoría",
+            variant: "destructive",
+          })
+        }
       }
     } catch (error) {
       console.error('Error eliminando categoría:', error)
@@ -203,23 +221,24 @@ const CategoriasView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Categorías de Activos</h1>
-          <p className="text-muted-foreground">Gestiona las categorías de activos. Los parámetros de amortización se configuran anualmente en "Parámetros Anuales"</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Categorías de Activos</h1>
+          <p className="text-muted-foreground text-sm sm:text-base">Gestiona las categorías de activos. Los parámetros de amortización se configuran anualmente en "Parámetros Anuales"</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
           setIsDialogOpen(open)
           if (!open) resetForm()
         }}>
           <DialogTrigger asChild>
-            <Button>
+            <Button className="w-full sm:w-auto">
               <Plus className="mr-2 h-4 w-4" />
-              Nueva Categoría
+              <span className="hidden sm:inline">Nueva Categoría</span>
+              <span className="sm:hidden">Nueva</span>
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
+          <DialogContent className="mx-4 sm:mx-0 sm:max-w-[425px]">
             <DialogHeader>
               <DialogTitle>{editingCategoria ? "Editar Categoría" : "Nueva Categoría"}</DialogTitle>
               <DialogDescription>Define la información básica para esta categoría. Los parámetros de amortización se configuran en "Parámetros Anuales"</DialogDescription>
@@ -261,44 +280,59 @@ const CategoriasView: React.FC = () => {
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Categorías Registradas</CardTitle>
-          <CardDescription>Lista de todas las categorías de activos. Para configurar parámetros de amortización, ve a "Parámetros Anuales"</CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg sm:text-xl">Categorías Registradas</CardTitle>
+          <CardDescription className="text-sm">Lista de todas las categorías de activos. Para configurar parámetros de amortización, ve a "Parámetros Anuales"</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
+        <CardContent className="pt-0">
+          <div className="overflow-x-auto">
+            <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Nombre</TableHead>
-               
-               
-              
-                <TableHead>Descripción</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
+                <TableHead className="text-sm font-medium">Nombre</TableHead>
+                <TableHead className="text-sm font-medium hidden sm:table-cell">Descripción</TableHead>
+                <TableHead className="text-sm font-medium text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {categorias.map((categoria) => (
                 <TableRow key={categoria.id}>
-                  <TableCell className="font-medium">{categoria.nombre}</TableCell>
-               
-                
-                 
-                  <TableCell>{categoria.descripcion || "Sin descripción"}</TableCell>
+                  <TableCell className="text-sm">
+                    <div>
+                      <div className="font-medium">{categoria.nombre}</div>
+                      <div className="sm:hidden text-xs text-muted-foreground mt-1">
+                        {categoria.descripcion || "Sin descripción"}
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm hidden sm:table-cell">
+                    {categoria.descripcion || "-"}
+                  </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button variant="outline" size="sm" onClick={() => handleEdit(categoria)}>
-                        <Edit className="h-4 w-4" />
+                    <div className="flex flex-col sm:flex-row gap-1 sm:gap-2 justify-end">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="text-xs h-8"
+                        onClick={() => handleEdit(categoria)}
+                      >
+                        Editar
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(categoria.id)}>
-                        <Trash2 className="h-4 w-4" />
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="text-xs h-8"
+                        onClick={() => handleDelete(categoria.id)}
+                      >
+                        Eliminar
                       </Button>
                     </div>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

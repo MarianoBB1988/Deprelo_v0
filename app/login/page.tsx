@@ -1,3 +1,4 @@
+// app/login/page.tsx  (o la ruta donde tengas el LoginPage)
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import jwt from 'jsonwebtoken'
@@ -17,6 +18,7 @@ async function getUser() {
     const decoded = jwt.verify(token.value, JWT_SECRET) as any
     return decoded
   } catch (error) {
+    // si el token expiró o es inválido, devolvemos null
     return null
   }
 }
