@@ -1,30 +1,60 @@
-# Contabilidad web
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/MarianoBB1988/Deprelo_v0)
 
-*Automatically synced with your [v0.dev](https://v0.dev) deployments*
+# Sistema de Gestión de Activos Fijos - Deprelo v0
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/marianobb1988s-projects/v0-contabilidad-web)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.dev-black?style=for-the-badge)](https://v0.dev/chat/projects/snlZqj1z7vW)
+## Arquitectura de Datos Multiinquilino
 
-## Overview
+El sistema implementa un estricto aislamiento de datos que garantiza que los usuarios solo accedan a sus propios activos y datos relacionados a través de un aislamiento consistente con filtrado de `usuario_id` en todas las operaciones de la base de datos.
 
-This repository will stay in sync with your deployed chats on [v0.dev](https://v0.dev).
-Any changes you make to your deployed app will be automatically pushed to this repository from [v0.dev](https://v0.dev).
+### Características principales:
+- **Aislamiento de datos**: Cada usuario solo puede acceder a sus propios activos
+- **Seguridad por usuario**: Filtrado consistente basado en `usuario_id`
+- **Operaciones seguras**: Todas las consultas a la base de datos implementan el filtrado multiinquilino
 
-## Deployment
+## Gestión de Configuración y Entorno
 
-Your project is live at:
+El sistema utiliza una configuración basada en el entorno para administrar conexiones de bases de datos, secretos de autenticación y configuraciones de implementación en entornos de desarrollo y producción.
 
-**[https://vercel.com/marianobb1988s-projects/v0-contabilidad-web](https://vercel.com/marianobb1988s-projects/v0-contabilidad-web)**
+### Variables de Configuración
 
-## Build your app
+| Categoría de configuración | Variables | Propósito |
+|---------------------------|-----------|-----------|
+| Base de datos | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Parámetros de conexión MySQL |
+| Seguridad JWT | `JWT_SECRET`, `NEXTAUTH_SECRET` | Firma de tokens y gestión de sesiones |
+| Google OAuth | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_MODE` | Integración de autenticación de Google |
+| Tiempo de ejecución | `NODE_ENV`, `NEXTAUTH_URL` | Comportamiento específico del entorno |
 
-Continue building your app on:
+### Archivos de configuración:
+- `.env.local` (líneas 1-28, 8-9)
+- `.env.produccion` (líneas 1-15)
+- `package.json` (líneas 54-55)
 
-**[https://v0.dev/chat/projects/snlZqj1z7vW](https://v0.dev/chat/projects/snlZqj1z7vW)**
+## Flujo de Trabajo de Desarrollo e Implementación
 
-## How It Works
+La aplicación se integra con **v0.dev** para el desarrollo y **Vercel** para la implementación de producción, proporcionando sincronización automatizada y capacidades de implementación continua.
 
-1. Create and modify your project using [v0.dev](https://v0.dev)
-2. Deploy your chats from the v0 interface
-3. Changes are automatically pushed to this repository
-4. Vercel deploys the latest version from this repository
+### Tecnologías integradas:
+- **v0.dev**: Plataforma de desarrollo
+- **Vercel**: Implementación de producción
+- **Sincronización automatizada**: Flujo continuo entre desarrollo y producción
+- **Implementación continua**: Despliegues automáticos
+
+## Visión General del Sistema
+
+Esta documentación establece las bases para comprender el **Sistema de Gestión de Activos Fijos**. El sistema combina tecnologías web modernas con capacidades integrales de gestión de activos, proporcionando una plataforma segura para múltiples inquilinos para el seguimiento de activos fijos y la presentación de informes financieros.
+
+### Características del sistema:
+- **Gestión de activos fijos**: Seguimiento completo de activos
+- **Informes financieros**: Capacidades de reporting integradas
+- **Arquitectura multiinquilino**: Soporte para múltiples usuarios
+- **Seguridad avanzada**: Aislamiento de datos por usuario
+- **Tecnologías modernas**: Stack web actualizado
+
+### Referencias de archivos:
+- `README.md` (líneas 1-30)
+- `.env.local` (líneas 1-28)
+- `.env.produccion` (líneas 1-15)
+
+---
+
+> **Nota**: Para obtener detalles de implementación de componentes específicos, consulte las secciones dedicadas en esta documentación.
