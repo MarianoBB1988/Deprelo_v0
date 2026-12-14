@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
 // Rutas accesibles sin sesión
-const PUBLIC_PAGES = ['/login', '/auth/callback', '/auth/signout']
+const PUBLIC_PAGES = ['/login', '/auth/signout']
 const PUBLIC_API = ['/api/auth/logout']
 
 export async function middleware(request: NextRequest) {

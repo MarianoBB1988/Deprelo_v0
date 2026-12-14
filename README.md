@@ -34,7 +34,6 @@ locales y aplica las migraciones; `npx supabase status` muestra las claves.
 |-----------|-----------|-----------|
 | Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cliente de Supabase (login, sesión). Públicas |
 | Base de datos | `DATABASE_URL` | Conexión del servidor a Postgres (pooler, puerto 6543) |
-| Google | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | Muestra el botón de Google. El proveedor se configura en Supabase |
 | Scripts | `SUPABASE_SECRET_KEY` | Solo para `scripts/`. Nunca en el servidor web |
 
 Los archivos `.env*` reales no se versionan; las plantillas son `.env.example` y `.env.migracion.example`.

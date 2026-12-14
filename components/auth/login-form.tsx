@@ -9,12 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Building2, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 
-// El proveedor Google se configura en Supabase (Authentication > Providers).
-// Esta variable solo decide si mostrar el botón.
-const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true"
-
 const ERRORES_URL: Record<string, string> = {
-  oauth: "No se pudo completar el inicio de sesión con Google.",
   inactivo: "Tu usuario está desactivado. Contactá al administrador.",
 }
 
@@ -59,21 +54,6 @@ export function LoginForm() {
       window.location.href = "/dashboard"
     } catch (error: any) {
       setError(error.message || "Error inesperado")
-      setIsLoading(false)
-    }
-  }
-
-  const handleGoogle = async () => {
-    setIsLoading(true)
-    setError("")
-    const supabase = createSupabaseBrowserClient()
-    const { error: authError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    })
-    // Si no hubo error, el navegador ya está yendo a Google
-    if (authError) {
-      setError(authError.message)
       setIsLoading(false)
     }
   }
@@ -148,18 +128,6 @@ export function LoginForm() {
             </Button>
           </form>
 
-          {GOOGLE_ENABLED && (
-            <>
-              <div className="my-4 flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                o
-                <span className="h-px flex-1 bg-border" />
-              </div>
-              <Button type="button" variant="outline" className="w-full" onClick={handleGoogle} disabled={isLoading}>
-                Iniciar sesión con Google
-              </Button>
-            </>
-          )}
         </CardContent>
       </Card>
 
