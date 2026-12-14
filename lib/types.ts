@@ -13,7 +13,7 @@ export interface Usuario {
 
 export interface Categoria {
   id: number
-  usuario_id: number
+  usuario_id: string
   nombre: string
   descripcion?: string
   activo: boolean
@@ -23,7 +23,7 @@ export interface Categoria {
 
 export interface Cliente {
   id: number
-  usuario_id: number
+  usuario_id: string
   nombre: string
   rut: string
   email: string
@@ -39,7 +39,7 @@ export interface Cliente {
 
 export interface Activo {
   id: number
-  usuario_id: number
+  usuario_id: string
   nombre: string
   descripcion?: string
   categoria_id: number
@@ -59,7 +59,7 @@ export interface Activo {
 
 export interface Amortizacion {
   id: number
-  usuario_id: number
+  usuario_id: string
   activo_id: number
   periodo_año: number
   periodo_mes: number
@@ -78,7 +78,7 @@ export interface Reporte {
   tipo_reporte: 'amortizacion_mensual' | 'amortizacion_anual' | 'activos_por_cliente' | 'resumen_general'
   nombre: string
   parametros: any
-  usuario_id: number
+  usuario_id: string
   fecha_generacion: Date
   archivo_generado?: string
 }
@@ -90,7 +90,7 @@ export interface Auditoria {
   accion: 'INSERT' | 'UPDATE' | 'DELETE'
   datos_anteriores?: any
   datos_nuevos?: any
-  usuario_id?: number
+  usuario_id?: string
   fecha_accion: Date
   ip_address?: string
   user_agent?: string
@@ -134,13 +134,13 @@ export interface CrearUsuarioDTO {
 }
 
 export interface CrearCategoriaDTO {
-  usuario_id?: number
+  usuario_id?: string
   nombre: string
   descripcion?: string
 }
 
 export interface CrearClienteDTO {
-  usuario_id?: number
+  usuario_id?: string
   nombre: string
   rut: string
   email: string
@@ -152,7 +152,7 @@ export interface CrearClienteDTO {
 }
 
 export interface CrearActivoDTO {
-  usuario_id?: number
+  usuario_id?: string
   estado?: string
   nombre: string
   descripcion?: string

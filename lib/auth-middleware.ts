@@ -3,15 +3,16 @@
 // ============================================
 
 import type { NextRequest } from 'next/server'
-import { getSessionFromRequest, type SessionUser } from '@/lib/auth'
+import { getSessionUser, type SessionUser } from '@/lib/auth'
 
 export type { SessionUser }
 
-export async function getUserFromRequest(request: NextRequest): Promise<SessionUser | null> {
-  return getSessionFromRequest(request)
+// `request` se mantiene por compatibilidad: la sesión se lee de las cookies del request actual
+export async function getUserFromRequest(_request?: NextRequest): Promise<SessionUser | null> {
+  return getSessionUser()
 }
 
-export async function getUserIdFromRequest(request: NextRequest): Promise<number | null> {
-  const user = await getSessionFromRequest(request)
+export async function getUserIdFromRequest(_request?: NextRequest): Promise<string | null> {
+  const user = await getSessionUser()
   return user ? user.userId : null
 }

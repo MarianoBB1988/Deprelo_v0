@@ -1,24 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { executeQuery } from '@/lib/database'
-import { getSessionFromRequest } from '@/lib/auth'
+import { NextResponse } from 'next/server'
+import { getSessionUser } from '@/lib/auth'
 
-export async function GET(request: NextRequest) {
-  const session = await getSessionFromRequest(request)
-  if (!session) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
-  }
-
+export async function GET() {
   try {
-    const result = (await executeQuery(
-      'SELECT id, email, nombre, apellido, rol, activo FROM usuarios WHERE id = ? AND activo = TRUE',
-      [session.userId]
-    )) as any[]
-
-    if (result.length === 0) {
+    const user = await getSessionUser()
+    if (!user) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
     }
-
-    return NextResponse.json({ success: true, user: result[0] })
+    return NextResponse.json({
+      success: true,
+      user: { id: user.userId, email: user.email, nombre: user.nombre, apellido: user.apellido, rol: user.rol },
+    })
   } catch (error) {
     console.error('Error en /api/auth/me:', error instanceof Error ? error.message : error)
     return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 })

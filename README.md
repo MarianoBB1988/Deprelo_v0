@@ -17,21 +17,37 @@ El sistema utiliza una configuración basada en el entorno para administrar cone
 
 ### Puesta en marcha
 
+La base de datos y el login están en **Supabase** (Postgres + Supabase Auth).
+
 1. `npm install` (el archivo `.npmrc` ya activa `legacy-peer-deps`).
 2. Copiar `.env.example` a `.env.local` y completar los valores.
-3. Crear la base con los scripts de `database/` (`schema.sql`, `parametros_anuales.sql`,
-   `migrate_multi_tenant_fixed.sql`, `add_google_auth.sql`, `migrate_unique_por_usuario.sql`).
+3. Aplicar el esquema: `npx supabase link --project-ref <ref>` y `npx supabase db push`
+   (o pegar `supabase/migrations/*.sql` en el SQL Editor de Supabase).
 4. `npm run dev`
+
+Para desarrollo local con Docker: `npx supabase start` levanta Postgres y Auth
+locales y aplica las migraciones; `npx supabase status` muestra las claves.
 
 ### Variables de Configuración
 
 | Categoría | Variables | Propósito |
 |-----------|-----------|-----------|
-| Base de datos | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexión MySQL |
-| Sesiones | `JWT_SECRET` | Firma de la cookie de sesión. Obligatoria, 32+ caracteres aleatorios |
-| Google Sign-In | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Opcional. Sin ella no se muestra el botón de Google |
+| Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cliente de Supabase (login, sesión). Públicas |
+| Base de datos | `DATABASE_URL` | Conexión del servidor a Postgres (pooler, puerto 6543) |
+| Google | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | Muestra el botón de Google. El proveedor se configura en Supabase |
+| Scripts | `SUPABASE_SECRET_KEY` | Solo para `scripts/`. Nunca en el servidor web |
 
-Los archivos `.env*` reales no se versionan; la plantilla es `.env.example`.
+Los archivos `.env*` reales no se versionan; las plantillas son `.env.example` y `.env.migracion.example`.
+
+### Migración desde MySQL
+
+`scripts/migrar-mysql-a-supabase.mjs` copia usuarios (conservando contraseñas) y datos.
+Ver instrucciones en el encabezado del script. Probar primero con `--dry-run`.
+
+### Usuarios
+
+- Alta manual: `node --env-file=.env.local scripts/create-user.js <email> <password> <nombre> [apellido] [rol]`
+- Desactivar: `update perfiles set activo = false where email = '...'` (el usuario no puede entrar).
 
 ## Flujo de Trabajo de Desarrollo e Implementación
 

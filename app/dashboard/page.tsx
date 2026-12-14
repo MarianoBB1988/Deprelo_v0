@@ -1,19 +1,18 @@
-import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { AUTH_COOKIE, verifySessionToken } from '@/lib/auth'
+import { getSessionUser } from '@/lib/auth'
 import { DashboardWrapper } from './dashboard-wrapper'
 
 export default async function DashboardPage() {
-  const cookieStore = await cookies()
-  const session = await verifySessionToken(cookieStore.get(AUTH_COOKIE)?.value)
+  const user = await getSessionUser()
 
-  if (!session) {
-    redirect('/login')
+  if (!user) {
+    // Sin sesión, o con sesión pero el perfil está desactivado: cerrar sesión y volver al login
+    redirect('/auth/signout?error=inactivo')
   }
 
   return (
     <DashboardWrapper
-      user={{ id: session.userId, email: session.email, nombre: session.nombre ?? '', rol: session.rol }}
+      user={{ id: user.userId, email: user.email, nombre: user.nombre, rol: user.rol }}
     />
   )
 }

@@ -5,7 +5,7 @@ import { MainApp } from '@/components/main-app'
 
 interface DashboardWrapperProps {
   user: {
-    id: number
+    id: string
     email: string
     nombre: string
     rol?: string

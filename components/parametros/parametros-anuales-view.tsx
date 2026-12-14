@@ -195,7 +195,7 @@ const ParametrosAnualesView: React.FC = () => {
     e.preventDefault()
 
     try {
-      const response = await fetch('/api/parametros-anuales/copiar-año', {
+      const response = await fetch('/api/parametros-anuales/copiar-anio', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

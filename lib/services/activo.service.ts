@@ -4,7 +4,7 @@ import { Activo, CrearActivoDTO, ApiResponse } from '../types'
 export class ActivoService {
   
   // Obtener todos los activos del usuario
-  static async obtenerTodos(userId: number): Promise<any[]> {
+  static async obtenerTodos(userId: string): Promise<any[]> {
     const query = `
       SELECT a.id, a.nombre, a.descripcion, a.categoria_id, a.cliente_id,
              a.valor_adquisicion, a.valor_residual, a.fecha_adquisicion, a.fecha_alta, 
@@ -23,7 +23,7 @@ export class ActivoService {
   }
 
   // Obtener activo por ID del usuario
-  static async obtenerPorId(id: number, userId: number): Promise<any | null> {
+  static async obtenerPorId(id: number, userId: string): Promise<any | null> {
     const query = `
       SELECT a.id, a.nombre, a.descripcion, a.categoria_id, a.cliente_id,
              a.valor_adquisicion, a.valor_residual, a.fecha_adquisicion, a.fecha_alta,
@@ -95,6 +95,7 @@ export class ActivoService {
                             valor_residual, fecha_adquisicion, fecha_alta, numero_serie, 
                             proveedor, ubicacion, estado)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING id
       `
       const result = await executeQuery(insertQuery, [
         userId,
@@ -103,7 +104,7 @@ export class ActivoService {
         datos.categoria_id,
         datos.cliente_id,
         datos.valor_adquisicion,
-        datos.valor_residual,
+        Number(datos.valor_residual) || 0,
         datos.fecha_adquisicion,
         datos.fecha_alta,
         datos.numero_serie || null,
@@ -112,8 +113,7 @@ export class ActivoService {
         datos.estado || 'en_uso'
       ])
 
-      const insertResult = result as any
-      const nuevoActivo = await this.obtenerPorId(insertResult.insertId, userId)
+      const nuevoActivo = await this.obtenerPorId(result[0].id, userId)
 
       return {
         success: true,
@@ -130,7 +130,7 @@ export class ActivoService {
   }
 
   // Actualizar activo
-  static async actualizar(id: number, datos: Partial<CrearActivoDTO>, userId: number): Promise<ApiResponse<any>> {
+  static async actualizar(id: number, datos: Partial<CrearActivoDTO>, userId: string): Promise<ApiResponse<any>> {
     try {
       // Verificar que el activo existe y pertenece al usuario
       const activoExistente = await this.obtenerPorId(id, userId)
@@ -206,9 +206,9 @@ export class ActivoService {
         // Verificar que no exista otro activo con el mismo número de serie
         if (datos.numero_serie) {
           const serieQuery = `
-            SELECT id FROM activos WHERE numero_serie = ? AND id != ? AND activo = TRUE
+            SELECT id FROM activos WHERE numero_serie = ? AND id != ? AND activo = TRUE AND usuario_id = ?
           `
-          const serieResult = await executeQuery(serieQuery, [datos.numero_serie, id])
+          const serieResult = await executeQuery(serieQuery, [datos.numero_serie, id, userId])
           if ((serieResult as any[]).length > 0) {
             return {
               success: false,
@@ -261,7 +261,7 @@ export class ActivoService {
   }
 
   // Eliminar activo (soft delete)
-  static async eliminar(id: number, userId: number): Promise<ApiResponse<boolean>> {
+  static async eliminar(id: number, userId: string): Promise<ApiResponse<boolean>> {
     try {
       const existe = await executeQuery(
         'SELECT id FROM activos WHERE id = ? AND usuario_id = ? AND activo = TRUE',
@@ -308,7 +308,7 @@ export class ActivoService {
   }
 
   // Obtener activos por cliente del usuario
-  static async obtenerPorCliente(clienteId: number, userId: number): Promise<any[]> {
+  static async obtenerPorCliente(clienteId: number, userId: string): Promise<any[]> {
     const query = `
       SELECT a.id, a.nombre, a.descripcion, a.valor_adquisicion, a.valor_residual,
              a.fecha_adquisicion, a.fecha_alta, a.numero_serie, a.proveedor, 
@@ -325,7 +325,7 @@ export class ActivoService {
   }
 
   // Obtener activos por categoría del usuario
-  static async obtenerPorCategoria(categoriaId: number, userId: number): Promise<any[]> {
+  static async obtenerPorCategoria(categoriaId: number, userId: string): Promise<any[]> {
     const query = `
       SELECT a.id, a.nombre, a.descripcion, a.valor_adquisicion, a.valor_residual,
              a.fecha_adquisicion, a.fecha_alta, a.numero_serie, a.proveedor, 
@@ -342,7 +342,7 @@ export class ActivoService {
   }
 
   // Cambiar estado de activo
-  static async cambiarEstado(id: number, estado: 'activo' | 'depreciado' | 'vendido' | 'desechado', userId: number): Promise<ApiResponse<any>> {
+  static async cambiarEstado(id: number, estado: 'activo' | 'depreciado' | 'vendido' | 'desechado', userId: string): Promise<ApiResponse<any>> {
     try {
       // Verificar que el activo existe y pertenece al usuario
       const activoExistente = await this.obtenerPorId(id, userId)
@@ -377,7 +377,7 @@ export class ActivoService {
   }
 
   // Buscar activos del usuario
-  static async buscar(termino: string, userId: number): Promise<any[]> {
+  static async buscar(termino: string, userId: string): Promise<any[]> {
     const query = `
       SELECT a.id, a.nombre, a.descripcion, a.valor_adquisicion, a.valor_residual,
              a.fecha_adquisicion, a.fecha_alta, a.numero_serie, a.proveedor, 
@@ -388,7 +388,7 @@ export class ActivoService {
       INNER JOIN categorias c ON a.categoria_id = c.id AND c.usuario_id = ?
       INNER JOIN clientes cl ON a.cliente_id = cl.id AND cl.usuario_id = ?
       WHERE a.activo = TRUE AND a.usuario_id = ?
-      AND (a.nombre LIKE ? OR a.numero_serie LIKE ? OR a.descripcion LIKE ?)
+      AND (a.nombre ILIKE ? OR a.numero_serie ILIKE ? OR a.descripcion ILIKE ?)
       ORDER BY a.fecha_adquisicion DESC, a.nombre
     `
     const searchTerm = `%${termino}%`
@@ -397,7 +397,7 @@ export class ActivoService {
   }
 
   // Obtener estadísticas generales del usuario
-  static async obtenerEstadisticas(userId: number): Promise<any> {
+  static async obtenerEstadisticas(userId: string): Promise<any> {
     const query = `
       SELECT 
         COUNT(*) as total_activos,

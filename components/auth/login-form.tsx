@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect } from "react"
+import { createSupabaseBrowserClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -8,7 +9,14 @@ import { Label } from "@/components/ui/label"
 import { Building2, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
+// El proveedor Google se configura en Supabase (Authentication > Providers).
+// Esta variable solo decide si mostrar el botón.
+const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true"
+
+const ERRORES_URL: Record<string, string> = {
+  oauth: "No se pudo completar el inicio de sesión con Google.",
+  inactivo: "Tu usuario está desactivado. Contactá al administrador.",
+}
 
 export function LoginForm() {
   const [email, setEmail] = useState("")
@@ -17,92 +25,58 @@ export function LoginForm() {
   const [error, setError] = useState("")
   const [showPassword, setShowPassword] = useState(false)
 
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error")
+    if (code && ERRORES_URL[code]) setError(ERRORES_URL[code])
+  }, [])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
     setError("")
 
     try {
-      const endpoint = '/api/auth/login'
-      const body = { email, password }
-
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
+      const supabase = createSupabaseBrowserClient()
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
       })
-
-      const data = await response.json()
-
-      if (!response.ok || !data.ok) {
-        throw new Error(data.error || 'Credenciales inválidas')
+      if (authError) {
+        throw new Error(
+          authError.code === "invalid_credentials"
+            ? "Credenciales inválidas"
+            : authError.message
+        )
       }
 
-      // Login OK, redirigir al dashboard
-      window.location.href = '/dashboard'
+      // El perfil puede estar desactivado aunque las credenciales sean válidas
+      const me = await fetch("/api/auth/me")
+      if (!me.ok) {
+        await supabase.auth.signOut()
+        throw new Error(ERRORES_URL.inactivo)
+      }
+
+      window.location.href = "/dashboard"
     } catch (error: any) {
-      setError(error.message || 'Error inesperado')
-    } finally {
+      setError(error.message || "Error inesperado")
       setIsLoading(false)
     }
   }
 
-  // Inicio de sesión con Google (Google Identity Services).
-  // Google firma el ID token y el servidor lo verifica en /api/auth/google.
-  const googleButtonRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const clientId = GOOGLE_CLIENT_ID
-    if (!clientId) return
-
-    const handleCredential = async ({ credential }: { credential: string }) => {
-      setIsLoading(true)
-      setError("")
-      try {
-        const response = await fetch('/api/auth/google', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ credential }),
-        })
-        const data = await response.json()
-        if (!response.ok || !data.ok) {
-          throw new Error(data.error || 'Error en la autenticación con Google')
-        }
-        window.location.href = '/dashboard'
-      } catch (error: any) {
-        setError(error.message || 'Error inesperado')
-        setIsLoading(false)
-      }
+  const handleGoogle = async () => {
+    setIsLoading(true)
+    setError("")
+    const supabase = createSupabaseBrowserClient()
+    const { error: authError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    })
+    // Si no hubo error, el navegador ya está yendo a Google
+    if (authError) {
+      setError(authError.message)
+      setIsLoading(false)
     }
-
-    const init = () => {
-      if (!window.google || !googleButtonRef.current) return
-      window.google.accounts.id.initialize({ client_id: clientId, callback: handleCredential })
-      window.google.accounts.id.renderButton(googleButtonRef.current, {
-        theme: 'outline',
-        size: 'large',
-        text: 'signin_with',
-        width: String(googleButtonRef.current.offsetWidth || 320),
-      })
-    }
-
-    if (window.google) {
-      init()
-      return
-    }
-    const existing = document.querySelector<HTMLScriptElement>('script[src="https://accounts.google.com/gsi/client"]')
-    const script = existing ?? document.createElement('script')
-    if (!existing) {
-      script.src = 'https://accounts.google.com/gsi/client'
-      script.async = true
-      script.defer = true
-      document.head.appendChild(script)
-    }
-    script.addEventListener('load', init)
-    return () => script.removeEventListener('load', init)
-  }, [])
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
@@ -174,14 +148,16 @@ export function LoginForm() {
             </Button>
           </form>
 
-          {GOOGLE_CLIENT_ID && (
+          {GOOGLE_ENABLED && (
             <>
               <div className="my-4 flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="h-px flex-1 bg-border" />
                 o
                 <span className="h-px flex-1 bg-border" />
               </div>
-              <div ref={googleButtonRef} className="flex w-full justify-center" />
+              <Button type="button" variant="outline" className="w-full" onClick={handleGoogle} disabled={isLoading}>
+                Iniciar sesión con Google
+              </Button>
             </>
           )}
         </CardContent>
