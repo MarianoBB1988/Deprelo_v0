@@ -60,11 +60,8 @@ interface Cliente {
 type SortField = 'activo_nombre' | 'categoria_nombre' | 'cliente_nombre' | 'periodo_año' | 'periodo_mes' | 'valor_inicial' | 'cuota_amortizacion' | 'valor_final'
 type SortDirection = 'asc' | 'desc'
 
-interface AmortizacionesViewProps {
-  onRestrictedAction?: () => void;
-}
 
-const AmortizacionesView: React.FC<AmortizacionesViewProps> = ({ onRestrictedAction }) => {
+const AmortizacionesView: React.FC = () => {
   const { toast } = useToast()
   const [amortizaciones, setAmortizaciones] = useState<Amortizacion[]>([])
   const [activos, setActivos] = useState<Activo[]>([])
@@ -203,7 +200,6 @@ const AmortizacionesView: React.FC<AmortizacionesViewProps> = ({ onRestrictedAct
         metodo: calcularData.metodo,
       }
 
-      console.log('🚀 Enviando solicitud de cálculo:', requestBody)
 
       const response = await fetch('/api/amortizaciones', {
         method: 'POST',
@@ -213,9 +209,7 @@ const AmortizacionesView: React.FC<AmortizacionesViewProps> = ({ onRestrictedAct
         body: JSON.stringify(requestBody),
       })
 
-      console.log('📡 Response status:', response.status)
       const result = await response.json()
-      console.log('📊 Response data:', result)
 
       if (result.success) {
         toast({

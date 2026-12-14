@@ -34,11 +34,8 @@ interface Cliente {
   fecha_actualizacion: string
 }
 
-interface ClientesViewProps {
-  onRestrictedAction?: () => void;
-}
 
-const ClientesView: React.FC<ClientesViewProps> = ({ onRestrictedAction }) => {
+const ClientesView: React.FC = () => {
   const { toast } = useToast()
   const [clientes, setClientes] = useState<Cliente[]>([])
   const [loading, setLoading] = useState(true)
@@ -60,10 +57,8 @@ const ClientesView: React.FC<ClientesViewProps> = ({ onRestrictedAction }) => {
   const cargarClientes = async () => {
     try {
       setLoading(true)
-      console.log('🔄 Iniciando carga de clientes...')
       
       const response = await fetch('/api/clientes')
-      console.log('📡 Response status:', response.status)
       
       if (!response.ok) {
         console.error('❌ Response not ok:', response.status, response.statusText)
@@ -71,10 +66,8 @@ const ClientesView: React.FC<ClientesViewProps> = ({ onRestrictedAction }) => {
       }
       
       const result = await response.json()
-      console.log('📋 API Result:', result)
       
       if (result.success) {
-        console.log('✅ Clientes cargados correctamente:', result.data.length)
         setClientes(result.data)
       } else {
         console.error('❌ API returned error:', result)

@@ -38,11 +38,8 @@ interface Categoria {
   nombre: string
 }
 
-interface ParametrosAnualesViewProps {
-  onRestrictedAction?: () => void;
-}
 
-const ParametrosAnualesView: React.FC<ParametrosAnualesViewProps> = ({ onRestrictedAction }) => {
+const ParametrosAnualesView: React.FC = () => {
   const { toast } = useToast()
   const [parametros, setParametros] = useState<ParametroAnual[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
@@ -198,7 +195,7 @@ const ParametrosAnualesView: React.FC<ParametrosAnualesViewProps> = ({ onRestric
     e.preventDefault()
 
     try {
-      const response = await fetch('/api/parametros-anuales/copiar-año', {
+      const response = await fetch('/api/parametros-anuales/copiar-anio', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

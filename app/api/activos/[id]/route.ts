@@ -3,82 +3,66 @@ import { ActivoService } from '@/lib/services/activo.service'
 import { getUserIdFromRequest } from '@/lib/auth-middleware'
 
 interface RouteParams {
-  params: {
-    id: string
-  }
+  params: Promise<{ id: string }>
+}
+
+const noAutorizado = () =>
+  NextResponse.json({ success: false, error: 'No autorizado' }, { status: 401 })
+const idInvalido = () =>
+  NextResponse.json({ success: false, error: 'ID inválido' }, { status: 400 })
+const errorInterno = () =>
+  NextResponse.json({ success: false, error: 'Error interno del servidor' }, { status: 500 })
+
+async function parseId(params: RouteParams['params']): Promise<number | null> {
+  const id = Number((await params).id)
+  return Number.isInteger(id) && id > 0 ? id : null
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
-    // Obtener el userId del token de autenticación
     const userId = await getUserIdFromRequest(request)
-    if (!userId) {
-      return NextResponse.json(
-        { success: false, error: 'No autorizado' },
-        { status: 401 }
-      )
-    }
-    const resolvedParams = await params
-    const id = parseInt(resolvedParams.id)
+    if (!userId) return noAutorizado()
+    const id = await parseId(params)
+    if (!id) return idInvalido()
+
     const activo = await ActivoService.obtenerPorId(id, userId)
-    
     if (!activo) {
-      return NextResponse.json(
-        { success: false, error: 'Activo no encontrado o no tienes acceso a él' },
-        { status: 404 }
-      )
+      return NextResponse.json({ success: false, error: 'Activo no encontrado' }, { status: 404 })
     }
-    
-    return NextResponse.json({
-      success: true,
-      data: activo
-    })
+    return NextResponse.json({ success: true, data: activo })
   } catch (error) {
     console.error('Error obteniendo activo:', error)
-    return NextResponse.json(
-      { success: false, error: 'Error interno del servidor' },
-      { status: 500 }
-    )
+    return errorInterno()
   }
 }
 
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
-    const resolvedParams = await params
-    const id = parseInt(resolvedParams.id)
+    const userId = await getUserIdFromRequest(request)
+    if (!userId) return noAutorizado()
+    const id = await parseId(params)
+    if (!id) return idInvalido()
+
     const datos = await request.json()
-    const resultado = await ActivoService.actualizar(id, datos)
-    
-    if (resultado.success) {
-      return NextResponse.json(resultado)
-    } else {
-      return NextResponse.json(resultado, { status: 400 })
-    }
+    const resultado = await ActivoService.actualizar(id, datos, userId)
+    return NextResponse.json(resultado, { status: resultado.success ? 200 : 400 })
   } catch (error) {
     console.error('Error actualizando activo:', error)
-    return NextResponse.json(
-      { success: false, error: 'Error interno del servidor' },
-      { status: 500 }
-    )
+    return errorInterno()
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
-    const resolvedParams = await params
-    const id = parseInt(resolvedParams.id)
-    const resultado = await ActivoService.eliminar(id)
-    
-    if (resultado.success) {
-      return NextResponse.json(resultado)
-    } else {
-      return NextResponse.json(resultado, { status: 400 })
-    }
+    const userId = await getUserIdFromRequest(request)
+    if (!userId) return noAutorizado()
+    const id = await parseId(params)
+    if (!id) return idInvalido()
+
+    const resultado = await ActivoService.eliminar(id, userId)
+    return NextResponse.json(resultado, { status: resultado.success ? 200 : 400 })
   } catch (error) {
     console.error('Error eliminando activo:', error)
-    return NextResponse.json(
-      { success: false, error: 'Error interno del servidor' },
-      { status: 500 }
-    )
+    return errorInterno()
   }
 }

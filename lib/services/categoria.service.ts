@@ -4,7 +4,7 @@ import { Categoria, CrearCategoriaDTO, ApiResponse } from '../types'
 export class CategoriaService {
   
   // Obtener todas las categorías del usuario
-  static async obtenerTodas(userId: number): Promise<Categoria[]> {
+  static async obtenerTodas(userId: string): Promise<Categoria[]> {
     const query = `
       SELECT id, nombre, descripcion, activo, fecha_creacion, fecha_actualizacion
       FROM categorias 
@@ -16,7 +16,7 @@ export class CategoriaService {
   }
 
   // Obtener categoría por ID del usuario
-  static async obtenerPorId(id: number, userId: number): Promise<Categoria | null> {
+  static async obtenerPorId(id: number, userId: string): Promise<Categoria | null> {
     const query = `
       SELECT id, nombre, descripcion, activo, fecha_creacion, fecha_actualizacion
       FROM categorias 
@@ -54,6 +54,7 @@ export class CategoriaService {
       const insertQuery = `
         INSERT INTO categorias (usuario_id, nombre, descripcion)
         VALUES (?, ?, ?)
+        RETURNING id
       `
       const result = await executeQuery(insertQuery, [
         userId,
@@ -61,8 +62,7 @@ export class CategoriaService {
         datos.descripcion || null
       ])
       
-      const insertResult = result as any
-      const nuevaCategoria = await this.obtenerPorId(insertResult.insertId, userId)
+      const nuevaCategoria = await this.obtenerPorId(result[0].id, userId)
 
       return {
         success: true,
@@ -79,7 +79,7 @@ export class CategoriaService {
   }
 
   // Actualizar categoría
-  static async actualizar(id: number, datos: Partial<CrearCategoriaDTO>, userId: number): Promise<ApiResponse<Categoria>> {
+  static async actualizar(id: number, datos: Partial<CrearCategoriaDTO>, userId: string): Promise<ApiResponse<Categoria>> {
     try {
       // Verificar que la categoría existe y pertenece al usuario
       const categoriaExistente = await this.obtenerPorId(id, userId)
@@ -135,14 +135,22 @@ export class CategoriaService {
   }
 
   // Eliminar categoría (soft delete)
-  static async eliminar(id: number): Promise<ApiResponse<boolean>> {
+  static async eliminar(id: number, userId: string): Promise<ApiResponse<boolean>> {
     try {
+      const existe = await executeQuery(
+        'SELECT id FROM categorias WHERE id = ? AND usuario_id = ? AND activo = TRUE',
+        [id, userId]
+      ) as any[]
+      if (existe.length === 0) {
+        return { success: false, error: 'Categoría no encontrada' }
+      }
+
       // Verificar si hay activos asociados
       const activosQuery = `
         SELECT COUNT(*) as count FROM activos 
-        WHERE categoria_id = ? AND activo = TRUE
+        WHERE categoria_id = ? AND activo = TRUE AND usuario_id = ?
       `
-      const activosResult = await executeQuery(activosQuery, [id])
+      const activosResult = await executeQuery(activosQuery, [id, userId])
       const activosCount = (activosResult as any[])[0].count
 
       if (activosCount > 0) {
@@ -155,9 +163,9 @@ export class CategoriaService {
       const query = `
         UPDATE categorias 
         SET activo = FALSE 
-        WHERE id = ?
+        WHERE id = ? AND usuario_id = ?
       `
-      await executeQuery(query, [id])
+      await executeQuery(query, [id, userId])
 
       return {
         success: true,
@@ -174,16 +182,16 @@ export class CategoriaService {
   }
 
   // Obtener categorías con conteo de activos
-  static async obtenerConActivos(): Promise<any[]> {
+  static async obtenerConActivos(userId: string): Promise<any[]> {
     const query = `
       SELECT c.*, COUNT(a.id) as total_activos
       FROM categorias c
       LEFT JOIN activos a ON c.id = a.categoria_id AND a.activo = TRUE
-      WHERE c.activo = TRUE
+      WHERE c.activo = TRUE AND c.usuario_id = ?
       GROUP BY c.id
       ORDER BY c.nombre
     `
-    const result = await executeQuery(query)
+    const result = await executeQuery(query, [userId])
     return result as any[]
   }
 }

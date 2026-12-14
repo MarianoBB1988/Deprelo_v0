@@ -4,7 +4,7 @@ import { Cliente, CrearClienteDTO, ApiResponse } from '../types'
 export class ClienteService {
   
   // Obtener todos los clientes del usuario
-  static async obtenerTodos(userId: number): Promise<Cliente[]> {
+  static async obtenerTodos(userId: string): Promise<Cliente[]> {
     const query = `
       SELECT id, nombre, rut, email, telefono, direccion, ciudad, region, pais, 
              activo, fecha_creacion, fecha_actualizacion
@@ -17,12 +17,12 @@ export class ClienteService {
   }
 
   // Buscar clientes del usuario
-  static async buscar(termino: string, userId: number): Promise<Cliente[]> {
+  static async buscar(termino: string, userId: string): Promise<Cliente[]> {
     const query = `SELECT id, nombre, rut, email, telefono, direccion, ciudad, region, pais, 
              activo, fecha_creacion, fecha_actualizacion
       FROM clientes 
       WHERE activo = TRUE AND usuario_id = ?
-      AND (nombre LIKE ? OR rut LIKE ? OR email LIKE ?)
+      AND (nombre ILIKE ? OR rut ILIKE ? OR email ILIKE ?)
       ORDER BY nombre
     `
     const searchTerm = `%${termino}%`
@@ -31,7 +31,7 @@ export class ClienteService {
   }
 
   // Obtener cliente por ID del usuario
-  static async obtenerPorId(id: number, userId: number): Promise<Cliente | null> {
+  static async obtenerPorId(id: number, userId: string): Promise<Cliente | null> {
     const query = `
       SELECT id, nombre, rut, email, telefono, direccion, ciudad, region, pais, 
              activo, fecha_creacion, fecha_actualizacion
@@ -44,7 +44,7 @@ export class ClienteService {
   }
 
   // Obtener cliente por RUT del usuario
-  static async obtenerPorRut(rut: string, userId: number): Promise<Cliente | null> {
+  static async obtenerPorRut(rut: string, userId: string): Promise<Cliente | null> {
     const query = `
       SELECT id, nombre, rut, email, telefono, direccion, ciudad, region, pais, 
              activo, fecha_creacion, fecha_actualizacion
@@ -57,7 +57,7 @@ export class ClienteService {
   }
 
   // Crear nuevo cliente para el usuario
-  static async crear(datos: CrearClienteDTO, userId: number): Promise<ApiResponse<Cliente>> {
+  static async crear(datos: CrearClienteDTO, userId: string): Promise<ApiResponse<Cliente>> {
     try {
       // Verificar si el RUT ya existe para este usuario
       const clienteExistente = await this.obtenerPorRut(datos.rut, userId)
@@ -71,6 +71,7 @@ export class ClienteService {
       const query = `
         INSERT INTO clientes (nombre, rut, email, telefono, direccion, ciudad, region, pais, usuario_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING id
       `
       const result = await executeQuery(query, [
         datos.nombre,
@@ -85,7 +86,7 @@ export class ClienteService {
       ])
 
       // Obtener el cliente recién creado
-      const clienteCreado = await this.obtenerPorId((result as any).insertId, userId)
+      const clienteCreado = await this.obtenerPorId(result[0].id, userId)
       
       return {
         success: true,
@@ -102,7 +103,7 @@ export class ClienteService {
   }
 
   // Actualizar cliente del usuario
-  static async actualizar(id: number, datos: Partial<CrearClienteDTO>, userId: number): Promise<ApiResponse<Cliente>> {
+  static async actualizar(id: number, datos: Partial<CrearClienteDTO>, userId: string): Promise<ApiResponse<Cliente>> {
     try {
       // Verificar que el cliente pertenece al usuario
       const clienteExistente = await this.obtenerPorId(id, userId)
@@ -196,7 +197,7 @@ export class ClienteService {
   }
 
   // Eliminar (desactivar) cliente del usuario
-  static async eliminar(id: number, userId: number): Promise<ApiResponse<void>> {
+  static async eliminar(id: number, userId: string): Promise<ApiResponse<void>> {
     try {
       // Verificar que el cliente pertenece al usuario
       const clienteExistente = await this.obtenerPorId(id, userId)
@@ -244,7 +245,7 @@ export class ClienteService {
   }
 
   // Obtener clientes con sus activos asociados del usuario
-  static async obtenerConActivos(userId: number): Promise<any[]> {
+  static async obtenerConActivos(userId: string): Promise<any[]> {
     const query = `
       SELECT 
         c.id,
@@ -269,7 +270,7 @@ export class ClienteService {
   }
 
   // Obtener estadísticas de clientes del usuario
-  static async obtenerEstadisticas(userId: number): Promise<any> {
+  static async obtenerEstadisticas(userId: string): Promise<any> {
     const query = `
       SELECT 
         COUNT(*) as total_clientes,

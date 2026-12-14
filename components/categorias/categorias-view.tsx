@@ -25,10 +25,7 @@ interface Categoria {
   descripcion?: string;
 }
 
-interface CategoriasViewProps {
-  onRestrictedAction?: () => void;
-}
-const CategoriasView: React.FC<CategoriasViewProps> = ({ onRestrictedAction }) => {
+const CategoriasView: React.FC = () => {
   const { toast } = useToast()
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [loading, setLoading] = useState(true)
@@ -105,16 +102,11 @@ const CategoriasView: React.FC<CategoriasViewProps> = ({ onRestrictedAction }) =
           setEditingCategoria(null)
           setFormData({ nombre: "", descripcion: "" })
         } else {
-          // Si hay error de permisos, ejecutar onRestrictedAction
-          if (result.error && result.error.includes('suscripción') && onRestrictedAction) {
-            onRestrictedAction()
-          } else {
-            toast({
-              title: "Error",
-              description: result.error || "No se pudo actualizar la categoría",
-              variant: "destructive",
-            })
-          }
+          toast({
+            title: "Error",
+            description: result.error || "No se pudo actualizar la categoría",
+            variant: "destructive",
+          })
         }
       } else {
         // Crear nueva categoría
@@ -137,16 +129,11 @@ const CategoriasView: React.FC<CategoriasViewProps> = ({ onRestrictedAction }) =
           setIsDialogOpen(false)
           setFormData({ nombre: "", descripcion: "" })
         } else {
-          // Si hay error de permisos, ejecutar onRestrictedAction
-          if (result.error && result.error.includes('suscripción') && onRestrictedAction) {
-            onRestrictedAction()
-          } else {
-            toast({
-              title: "Error",
-              description: result.error || "No se pudo crear la categoría",
-              variant: "destructive",
-            })
-          }
+          toast({
+            title: "Error",
+            description: result.error || "No se pudo crear la categoría",
+            variant: "destructive",
+          })
         }
       }
     } catch (error) {
@@ -185,16 +172,11 @@ const CategoriasView: React.FC<CategoriasViewProps> = ({ onRestrictedAction }) =
         })
         await cargarCategorias()
       } else {
-        // Si hay error de permisos, ejecutar onRestrictedAction
-        if (result.error && result.error.includes('suscripción') && onRestrictedAction) {
-          onRestrictedAction()
-        } else {
-          toast({
-            title: "Error",
-            description: result.error || "No se pudo eliminar la categoría",
-            variant: "destructive",
-          })
-        }
+        toast({
+          title: "Error",
+          description: result.error || "No se pudo eliminar la categoría",
+          variant: "destructive",
+        })
       }
     } catch (error) {
       console.error('Error eliminando categoría:', error)

@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Download, FileText, BarChart3, PieChart, Calculator, TrendingDown } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
-export function ReportesView({ onRestrictedAction }: { onRestrictedAction?: () => void }) {
+export function ReportesView() {
   const { toast } = useToast()
   const [selectedReport, setSelectedReport] = useState("resumen")
   const [selectedYear, setSelectedYear] = useState("2025")

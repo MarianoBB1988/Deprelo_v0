@@ -4,7 +4,7 @@ import { VistaDashboard } from '../types'
 export class DashboardService {
   
   // Obtener estadísticas generales para el dashboard
-  static async obtenerEstadisticasGenerales(userId: number): Promise<VistaDashboard> {
+  static async obtenerEstadisticasGenerales(userId: string): Promise<VistaDashboard> {
     const query = `
       SELECT 
         (SELECT COUNT(*) FROM activos WHERE activo = TRUE AND usuario_id = ?) as total_activos,
@@ -14,7 +14,7 @@ export class DashboardService {
         (SELECT COALESCE(SUM(am.cuota_amortizacion), 0) 
          FROM amortizaciones am 
          INNER JOIN activos a ON am.activo_id = a.id 
-         WHERE am.periodo_año = YEAR(CURDATE()) AND a.usuario_id = ?) as amortizacion_anual_actual
+         WHERE am.periodo_año = EXTRACT(YEAR FROM CURRENT_DATE)::int AND a.usuario_id = ?) as amortizacion_anual_actual
     `
     const result = await executeQuery(query, [userId, userId, userId, userId, userId])
     const stats = result as any[]
@@ -22,7 +22,7 @@ export class DashboardService {
   }
 
   // Obtener estadísticas por categoría
-  static async obtenerEstadisticasPorCategoria(userId: number): Promise<any[]> {
+  static async obtenerEstadisticasPorCategoria(userId: string): Promise<any[]> {
     const query = `
       SELECT 
         c.id,
@@ -42,7 +42,7 @@ export class DashboardService {
   }
 
   // Obtener estadísticas por cliente
-  static async obtenerEstadisticasPorCliente(userId: number): Promise<any[]> {
+  static async obtenerEstadisticasPorCliente(userId: string): Promise<any[]> {
     const query = `
       SELECT 
         cl.id,
@@ -66,7 +66,7 @@ export class DashboardService {
   }
 
   // Obtener amortizaciones por mes del año actual
-  static async obtenerAmortizacionesPorMes(userId: number, año?: number): Promise<any[]> {
+  static async obtenerAmortizacionesPorMes(userId: string, año?: number): Promise<any[]> {
     const añoActual = año || new Date().getFullYear()
     const query = `
       SELECT 
@@ -86,16 +86,16 @@ export class DashboardService {
   }
 
   // Obtener evolución de activos por año
-  static async obtenerEvolucionActivos(userId: number): Promise<any[]> {
+  static async obtenerEvolucionActivos(userId: string): Promise<any[]> {
     const query = `
       SELECT 
-        YEAR(fecha_adquisicion) as año,
+        EXTRACT(YEAR FROM fecha_adquisicion)::int as año,
         COUNT(*) as activos_adquiridos,
         SUM(valor_adquisicion) as valor_total_año,
         AVG(valor_adquisicion) as valor_promedio_año
       FROM activos
       WHERE activo = TRUE AND usuario_id = ?
-      GROUP BY YEAR(fecha_adquisicion)
+      GROUP BY EXTRACT(YEAR FROM fecha_adquisicion)
       ORDER BY año DESC
       LIMIT 5
     `
@@ -104,25 +104,41 @@ export class DashboardService {
   }
 
   // Obtener activos próximos a depreciarse completamente
-  static async obtenerActivosProximosDepreciacion(userId: number): Promise<any[]> {
+  static async obtenerActivosProximosDepreciacion(userId: string): Promise<any[]> {
+    // La vida útil sale del parámetro fiscal vigente de la categoría
+    // (el último año fiscal <= al año actual)
     const query = `
-      SELECT 
-        a.id,
-        a.nombre as activo_nombre,
-        a.valor_adquisicion,
-        a.valor_residual,
-        a.fecha_adquisicion,
-        c.nombre as categoria_nombre,
-        c.vida_util_anos,
-        cl.nombre as cliente_nombre,
-        YEAR(DATE_ADD(a.fecha_adquisicion, INTERVAL c.vida_util_anos YEAR)) as año_depreciacion_completa,
-        DATEDIFF(DATE_ADD(a.fecha_adquisicion, INTERVAL c.vida_util_anos YEAR), CURDATE()) as dias_restantes
-      FROM activos a
-      INNER JOIN categorias c ON a.categoria_id = c.id
-      INNER JOIN clientes cl ON a.cliente_id = cl.id
-      WHERE a.activo = TRUE AND a.usuario_id = ?
-      AND DATE_ADD(a.fecha_adquisicion, INTERVAL c.vida_util_anos YEAR) > CURDATE()
-      AND DATE_ADD(a.fecha_adquisicion, INTERVAL c.vida_util_anos YEAR) <= DATE_ADD(CURDATE(), INTERVAL 1 YEAR)
+      SELECT *
+      FROM (
+        SELECT
+          a.id,
+          a.nombre as activo_nombre,
+          a.valor_adquisicion,
+          a.valor_residual,
+          a.fecha_adquisicion,
+          c.nombre as categoria_nombre,
+          p.vida_util_anos,
+          cl.nombre as cliente_nombre,
+          (a.fecha_adquisicion + make_interval(years => p.vida_util_anos))::date as fecha_fin
+        FROM activos a
+        INNER JOIN categorias c ON a.categoria_id = c.id
+        INNER JOIN clientes cl ON a.cliente_id = cl.id
+        INNER JOIN LATERAL (
+          SELECT cpa.vida_util_anos
+          FROM categoria_parametros_anuales cpa
+          WHERE cpa.categoria_id = a.categoria_id AND cpa.usuario_id = a.usuario_id
+            AND cpa.activo = TRUE AND cpa.anio_fiscal <= EXTRACT(YEAR FROM CURRENT_DATE)
+          ORDER BY cpa.anio_fiscal DESC
+          LIMIT 1
+        ) p ON TRUE
+        WHERE a.activo = TRUE AND a.usuario_id = ?
+      ) t
+      CROSS JOIN LATERAL (
+        SELECT EXTRACT(YEAR FROM t.fecha_fin)::int as año_depreciacion_completa,
+               (t.fecha_fin - CURRENT_DATE) as dias_restantes
+      ) d
+      WHERE t.fecha_fin > CURRENT_DATE
+        AND t.fecha_fin <= CURRENT_DATE + INTERVAL '1 year'
       ORDER BY dias_restantes ASC
     `
     const result = await executeQuery(query, [userId])
@@ -130,7 +146,7 @@ export class DashboardService {
   }
 
   // Obtener top activos por valor
-  static async obtenerTopActivosPorValor(userId: number, limit: number = 10): Promise<any[]> {
+  static async obtenerTopActivosPorValor(userId: string, limit: number = 10): Promise<any[]> {
     const query = `
       SELECT 
         a.id,
@@ -154,7 +170,7 @@ export class DashboardService {
   }
 
   // Obtener distribución de activos por estado
-  static async obtenerDistribucionPorEstado(userId: number): Promise<any[]> {
+  static async obtenerDistribucionPorEstado(userId: string): Promise<any[]> {
     const query = `
       SELECT 
         estado,
@@ -171,20 +187,28 @@ export class DashboardService {
   }
 
   // Obtener resumen de amortizaciones por método
-  static async obtenerResumenPorMetodo(userId: number): Promise<any[]> {
+  static async obtenerResumenPorMetodo(userId: string): Promise<any[]> {
     const query = `
       SELECT 
-        c.metodo_amortizacion,
+        p.metodo_amortizacion,
         COUNT(DISTINCT a.id) as total_activos,
         SUM(a.valor_adquisicion) as valor_total_activos,
         COUNT(am.id) as total_amortizaciones,
         SUM(am.cuota_amortizacion) as total_cuotas_amortizacion,
         AVG(am.cuota_amortizacion) as promedio_cuotas
       FROM categorias c
+      INNER JOIN LATERAL (
+        SELECT cpa.metodo_amortizacion
+        FROM categoria_parametros_anuales cpa
+        WHERE cpa.categoria_id = c.id AND cpa.usuario_id = c.usuario_id
+          AND cpa.activo = TRUE AND cpa.anio_fiscal <= EXTRACT(YEAR FROM CURRENT_DATE)
+        ORDER BY cpa.anio_fiscal DESC
+        LIMIT 1
+      ) p ON TRUE
       LEFT JOIN activos a ON c.id = a.categoria_id AND a.activo = TRUE AND a.usuario_id = ?
       LEFT JOIN amortizaciones am ON a.id = am.activo_id
       WHERE c.activo = TRUE AND c.usuario_id = ?
-      GROUP BY c.metodo_amortizacion
+      GROUP BY p.metodo_amortizacion
       ORDER BY total_activos DESC
     `
     const result = await executeQuery(query, [userId, userId])
@@ -192,7 +216,7 @@ export class DashboardService {
   }
 
   // Obtener alertas y notificaciones
-  static async obtenerAlertas(userId: number): Promise<any[]> {
+  static async obtenerAlertas(userId: string): Promise<any[]> {
     const alertas = []
 
     // Activos sin amortizaciones calculadas
@@ -219,7 +243,7 @@ export class DashboardService {
         a.nombre as activo_nombre,
         cl.nombre as cliente_nombre,
         'valor_residual_alto' as tipo_alerta,
-        CONCAT('El valor residual (', FORMAT(a.valor_residual, 0), ') es muy alto comparado con el valor de adquisición (', FORMAT(a.valor_adquisicion, 0), ')') as mensaje
+        'El valor residual (' || to_char(a.valor_residual, 'FM999G999G999G990') || ') es muy alto comparado con el valor de adquisición (' || to_char(a.valor_adquisicion, 'FM999G999G999G990') || ')' as mensaje
       FROM activos a
       INNER JOIN clientes cl ON a.cliente_id = cl.id
       WHERE a.activo = TRUE AND a.usuario_id = ?
@@ -232,7 +256,7 @@ export class DashboardService {
   }
 
   // Obtener métricas de rendimiento
-  static async obtenerMetricasRendimiento(userId: number): Promise<any> {
+  static async obtenerMetricasRendimiento(userId: string): Promise<any> {
     const query = `
       SELECT 
         COUNT(DISTINCT a.id) as total_activos_gestionados,
@@ -245,8 +269,8 @@ export class DashboardService {
         (SELECT COUNT(*) FROM amortizaciones am2 
          INNER JOIN activos a2 ON am2.activo_id = a2.id 
          WHERE am2.calculado_automaticamente = FALSE AND a2.usuario_id = ?) as amortizaciones_manuales,
-        AVG(DATEDIFF(CURDATE(), a.fecha_adquisicion)) as antiguedad_promedio_dias,
-        SUM(a.valor_adquisicion) / COUNT(DISTINCT cl.id) as valor_promedio_por_cliente
+        AVG(CURRENT_DATE - a.fecha_adquisicion) as antiguedad_promedio_dias,
+        SUM(a.valor_adquisicion) / NULLIF(COUNT(DISTINCT cl.id), 0) as valor_promedio_por_cliente
       FROM activos a
       INNER JOIN clientes cl ON a.cliente_id = cl.id
       INNER JOIN categorias c ON a.categoria_id = c.id

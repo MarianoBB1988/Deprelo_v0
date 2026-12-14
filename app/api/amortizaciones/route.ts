@@ -79,25 +79,14 @@ export async function POST(request: NextRequest) {
     // Aceptar tanto "año" como "anio" para compatibilidad
     const añoValue = año || anio
     
-    console.log('🔢 POST /api/amortizaciones - Datos recibidos:', { año, anio, añoValue, mes, activo_id, cliente_id, categoria_id, metodo })
     
     if (!añoValue) {
-      console.log('❌ Error: Año no proporcionado')
       return NextResponse.json(
         { success: false, error: 'El año es requerido' },
         { status: 400 }
       )
     }
 
-    console.log('⚙️ Llamando a calcularAmortizacionesMasivas con parámetros:', {
-      año: parseInt(añoValue),
-      mes: mes ? parseInt(mes) : undefined,
-      activo_id: activo_id ? parseInt(activo_id) : undefined,
-      cliente_id: cliente_id ? parseInt(cliente_id) : undefined,
-      categoria_id: categoria_id ? parseInt(categoria_id) : undefined,
-      metodo: metodo || 'automatico',
-      userId
-    })
 
     const resultado = await AmortizacionService.calcularAmortizacionesMasivas({
       año: parseInt(añoValue),
@@ -109,7 +98,6 @@ export async function POST(request: NextRequest) {
       userId
     })
     
-    console.log('📋 Resultado del cálculo:', resultado)
     
     if (resultado.success) {
       return NextResponse.json(resultado, { status: 201 })

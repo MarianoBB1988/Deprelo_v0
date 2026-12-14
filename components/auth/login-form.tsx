@@ -1,13 +1,17 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
+import { createSupabaseBrowserClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Building2, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+
+const ERRORES_URL: Record<string, string> = {
+  inactivo: "Tu usuario está desactivado. Contactá al administrador.",
+}
 
 export function LoginForm() {
   const [email, setEmail] = useState("")
@@ -15,8 +19,11 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [showGoogleEmailDialog, setShowGoogleEmailDialog] = useState(false)
-  const [googleEmail, setGoogleEmail] = useState("")
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error")
+    if (code && ERRORES_URL[code]) setError(ERRORES_URL[code])
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -24,81 +31,30 @@ export function LoginForm() {
     setError("")
 
     try {
-      const endpoint = '/api/auth/login'
-      const body = { email, password }
-
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
+      const supabase = createSupabaseBrowserClient()
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
       })
-
-      const data = await response.json()
-      console.log('[LOGIN RESPONSE]', data)
-
-      if (!response.ok || !data.ok) {
-        throw new Error(data.error || 'Credenciales inválidas')
+      if (authError) {
+        throw new Error(
+          authError.code === "invalid_credentials"
+            ? "Credenciales inválidas"
+            : authError.message
+        )
       }
 
-      // Login OK, redirigir al dashboard
-      window.location.href = '/dashboard'
+      // El perfil puede estar desactivado aunque las credenciales sean válidas
+      const me = await fetch("/api/auth/me")
+      if (!me.ok) {
+        await supabase.auth.signOut()
+        throw new Error(ERRORES_URL.inactivo)
+      }
+
+      window.location.href = "/dashboard"
     } catch (error: any) {
-      setError(error.message || 'Error inesperado')
-    } finally {
+      setError(error.message || "Error inesperado")
       setIsLoading(false)
-    }
-  }
-
-  const handleGoogleLogin = async () => {
-    setShowGoogleEmailDialog(true)
-  }
-
-  const handleGoogleEmailSubmit = async () => {
-    if (!googleEmail) {
-      setError('Por favor ingresa tu email de Gmail')
-      return
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(googleEmail)) {
-      setError('Por favor ingresa un email válido')
-      return
-    }
-
-    setShowGoogleEmailDialog(false)
-    setIsLoading(true)
-    setError("")
-
-    try {
-      const mockGoogleData = {
-        email: googleEmail,
-        name: googleEmail.split('@')[0],
-        given_name: googleEmail.split('@')[0],
-        family_name: "Usuario",
-        picture: "https://via.placeholder.com/150"
-      }
-
-      const response = await fetch('/api/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: 'mock-google-token', mockData: mockGoogleData }),
-      })
-
-      const data = await response.json()
-      console.log('[GOOGLE LOGIN RESPONSE]', data)
-
-      if (!response.ok || !data.ok) {
-        throw new Error(data.error || 'Error en la autenticación con Google')
-      }
-
-      window.location.href = '/dashboard'
-    } catch (error: any) {
-      setError(error.message || 'Error inesperado')
-    } finally {
-      setIsLoading(false)
-      setGoogleEmail("")
     }
   }
 
@@ -172,52 +128,9 @@ export function LoginForm() {
             </Button>
           </form>
 
-          <div className="mt-4 text-center">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleGoogleLogin}
-              disabled={isLoading}
-            >
-              Iniciar sesión con Google
-            </Button>
-          </div>
         </CardContent>
       </Card>
 
-      {/* Modal para Google email simulado */}
-      <Dialog open={showGoogleEmailDialog} onOpenChange={setShowGoogleEmailDialog}>
-        <DialogContent className="mx-4 sm:mx-0 sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Ingresa con Google</DialogTitle>
-            <DialogDescription>
-              Para simular el login con Google, ingresa tu email de Gmail.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="google-email">Tu email de Gmail</Label>
-              <Input
-                id="google-email"
-                type="email"
-                placeholder="tu.email@gmail.com"
-                value={googleEmail}
-                onChange={(e) => setGoogleEmail(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleGoogleEmailSubmit() }}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setShowGoogleEmailDialog(false); setGoogleEmail(""); setError("") }}>
-              Cancelar
-            </Button>
-            <Button onClick={handleGoogleEmailSubmit} disabled={!googleEmail || isLoading}>
-              {isLoading ? "Autenticando..." : "Continuar"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

@@ -29,7 +29,7 @@ interface AmortizacionMes {
   activos_amortizados: number
 }
 
-export function Dashboard({ onRestrictedAction }: { onRestrictedAction?: () => void }) {
+export function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [categoriasStats, setCategoriasStats] = useState<CategoriaStats[]>([])
   const [amortizacionesMes, setAmortizacionesMes] = useState<AmortizacionMes[]>([])

@@ -56,11 +56,8 @@ interface Cliente {
 type SortField = 'nombre' | 'categoria_nombre' | 'cliente_nombre' | 'valor_adquisicion' | 'fecha_adquisicion' | 'estado'
 type SortDirection = 'asc' | 'desc'
 
-interface ActivosViewProps {
-  onRestrictedAction?: () => void;
-}
 
-const ActivosView: React.FC<ActivosViewProps> = ({ onRestrictedAction }) => {
+const ActivosView: React.FC = () => {
   const { toast } = useToast()
   const [activos, setActivos] = useState<Activo[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])

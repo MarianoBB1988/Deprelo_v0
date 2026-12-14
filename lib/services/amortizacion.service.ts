@@ -5,7 +5,7 @@ import { ParametroAnualService } from './parametro-anual.service'
 export class AmortizacionService {
   
   // Obtener todas las amortizaciones
-  static async obtenerTodas(userId: number): Promise<any[]> {
+  static async obtenerTodas(userId: string): Promise<any[]> {
     const query = `
       SELECT am.id, am.activo_id, am.periodo_año, am.periodo_mes, am.valor_inicial,
              am.cuota_amortizacion, am.valor_final, am.metodo_aplicado,
@@ -26,7 +26,7 @@ export class AmortizacionService {
   }
 
   // Obtener amortizaciones por activo
-  static async obtenerPorActivo(activoId: number, userId: number): Promise<any[]> {
+  static async obtenerPorActivo(activoId: number, userId: string): Promise<any[]> {
     const query = `
       SELECT am.id, am.activo_id, am.periodo_año, am.periodo_mes, am.valor_inicial,
              am.cuota_amortizacion, am.valor_final, am.metodo_aplicado,
@@ -47,7 +47,7 @@ export class AmortizacionService {
   }
 
   // Obtener amortizaciones por período
-  static async obtenerPorPeriodo(año: number, userId: number, mes?: number): Promise<any[]> {
+  static async obtenerPorPeriodo(año: number, userId: string, mes?: number): Promise<any[]> {
     let query = `
       SELECT am.id, am.activo_id, am.periodo_año, am.periodo_mes, am.valor_inicial,
              am.cuota_amortizacion, am.valor_final, am.metodo_aplicado,
@@ -76,7 +76,7 @@ export class AmortizacionService {
   }
 
   // Obtener amortizaciones por cliente
-  static async obtenerPorCliente(clienteId: number, userId: number, año?: number): Promise<any[]> {
+  static async obtenerPorCliente(clienteId: number, userId: string, año?: number): Promise<any[]> {
     let query = `
       SELECT am.id, am.activo_id, am.periodo_año, am.periodo_mes, am.valor_inicial,
              am.cuota_amortizacion, am.valor_final, am.metodo_aplicado,
@@ -105,7 +105,7 @@ export class AmortizacionService {
   }
 
   // Calcular amortizaciones para un activo específico usando parámetros anuales
-  static async calcularAmortizaciones(activoId: number, año: number, userId: number): Promise<ApiResponse<any[]>> {
+  static async calcularAmortizaciones(activoId: number, año: number, userId: string): Promise<ApiResponse<any[]>> {
     try {
       // Obtener datos del activo
       const activoQuery = `
@@ -308,7 +308,7 @@ export class AmortizacionService {
     cliente_id?: number
     categoria_id?: number
     metodo?: 'automatico' | 'recalcular'
-    userId: number
+    userId: string
   }): Promise<ApiResponse<any[]>> {
     try {
       const { año, activo_id, cliente_id, categoria_id, metodo = 'automatico', userId } = params
@@ -398,7 +398,7 @@ export class AmortizacionService {
   static async actualizarAmortizacion(id: number, datos: {
     cuota_amortizacion?: number
     observaciones?: string
-  }): Promise<ApiResponse<any>> {
+  }, userId: string): Promise<ApiResponse<any>> {
     try {
       const campos = []
       const valores = []
@@ -424,10 +424,13 @@ export class AmortizacionService {
       valores.push(id)
 
       // Obtener la amortización actual
+      // Obtener la amortización actual, solo si el activo pertenece al usuario
       const amortizacionQuery = `
-        SELECT * FROM amortizaciones WHERE id = ?
+        SELECT am.* FROM amortizaciones am
+        INNER JOIN activos a ON am.activo_id = a.id
+        WHERE am.id = ? AND a.usuario_id = ?
       `
-      const amortizacionResult = await executeQuery(amortizacionQuery, [id])
+      const amortizacionResult = await executeQuery(amortizacionQuery, [id, userId])
       
       if ((amortizacionResult as any[]).length === 0) {
         return {
@@ -473,7 +476,7 @@ export class AmortizacionService {
   }
 
   // Obtener resumen de amortizaciones por año
-  static async obtenerResumenAnual(año: number, userId: number): Promise<any> {
+  static async obtenerResumenAnual(año: number, userId: string): Promise<any> {
     const query = `
       SELECT 
         am.periodo_año,
@@ -493,7 +496,7 @@ export class AmortizacionService {
   }
 
   // Obtener detalle de amortizaciones por categoría
-  static async obtenerPorCategoria(categoriaId: number, userId: number, año?: number): Promise<any[]> {
+  static async obtenerPorCategoria(categoriaId: number, userId: string, año?: number): Promise<any[]> {
     let query = `
       SELECT am.id, am.activo_id, am.periodo_año, am.periodo_mes, am.valor_inicial,
              am.cuota_amortizacion, am.valor_final, am.metodo_aplicado,
