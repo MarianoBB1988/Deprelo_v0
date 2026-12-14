@@ -38,10 +38,10 @@ locales y aplica las migraciones; `npx supabase status` muestra las claves.
 
 Los archivos `.env*` reales no se versionan; las plantillas son `.env.example` y `.env.migracion.example`.
 
-### Migración desde MySQL
+### Datos de prueba
 
-`scripts/migrar-mysql-a-supabase.mjs` copia usuarios (conservando contraseñas) y datos.
-Ver instrucciones en el encabezado del script. Probar primero con `--dry-run`.
+`node --env-file=.env.local scripts/seed-demo.mjs` crea un usuario demo con categorías,
+clientes, activos y parámetros fiscales. Requiere `SUPABASE_SECRET_KEY`.
 
 ### Usuarios
 
