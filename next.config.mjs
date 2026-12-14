@@ -3,9 +3,6 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     unoptimized: true,
   },
@@ -13,13 +10,10 @@ const nextConfig = {
     'jspdf',
     'jspdf-autotable', 
     'xlsx',
-    'bcrypt',
     'mysql2'
   ],
-  experimental: {
-    turbo: {
-      resolveExtensions: ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
-    }
+  turbopack: {
+    resolveExtensions: ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
   },
   webpack: (config, { isServer }) => {
     // Solo aplicar configuración webpack si no es Turbopack
@@ -33,7 +27,6 @@ const nextConfig = {
         stream: false,
         buffer: false,
         'node-gyp-build': false,
-        'bcrypt': false,
         'mysql2': false,
         'net': false,
         'tls': false,

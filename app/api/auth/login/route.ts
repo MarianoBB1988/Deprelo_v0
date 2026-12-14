@@ -1,110 +1,65 @@
-// app/api/auth/login/route.ts
-import { NextRequest, NextResponse } from "next/server";
-import mysql from "mysql2/promise";
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-export const runtime = "nodejs";
+import { NextRequest, NextResponse } from "next/server"
+import bcrypt from "bcryptjs"
+import { executeQuery } from "@/lib/database"
+import { createSessionToken, setSessionCookie } from "@/lib/auth"
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
 
-const DEBUG_LOGIN = process.env.LOGIN_DEBUG === "1";
-const ROUTE_VERSION = "login:v5";
-const JWT_SECRET = process.env.JWT_SECRET || 'tu-clave-jwt-ultra-segura-de-al-menos-32-caracteres-muy-larga-y-compleja-2024';
+export const runtime = "nodejs"
+
+const WINDOW_MS = 15 * 60 * 1000
+
+function invalid(status = 401, error = "Credenciales inválidas") {
+  return NextResponse.json({ ok: false, error }, { status })
+}
 
 export async function POST(req: NextRequest) {
-  let conn: mysql.Connection | null = null;
-  console.log("[LOGIN ENTRY]", ROUTE_VERSION);
+  let body: any
   try {
-    let body: any;
-    try {
-      body = await req.json();
-    } catch {
-      return resp({ error: "JSON inválido" }, 400, "bad_json");
-    }
-    console.log("[LOGIN BODY KEYS]", Object.keys(body));
+    body = await req.json()
+  } catch {
+    return invalid(400, "JSON inválido")
+  }
 
-    let { email, password } = body || {};
-    if (typeof email !== "string" || typeof password !== "string") {
-      return resp({ error: "Credenciales inválidas" }, 401, "missing_fields");
-    }
+  const { email, password } = body || {}
+  if (typeof email !== "string" || typeof password !== "string") return invalid()
 
-    const emailRaw = email;
-    const emailNorm = emailRaw.trim();
-    const passwordNorm = password.normalize("NFC");
+  const emailNorm = email.trim().toLowerCase()
+  const passwordNorm = password.normalize("NFC")
+  if (!emailNorm || !passwordNorm) return invalid()
 
-    if (!emailNorm || !passwordNorm) {
-      return resp({ error: "Credenciales inválidas" }, 401, "empty");
-    }
-    console.log("[LOGIN INPUT]", { emailNorm, pwdLen: passwordNorm.length });
+  const ip = getClientIp(req)
+  if (
+    !checkRateLimit(`login:ip:${ip}`, 50, WINDOW_MS) ||
+    !checkRateLimit(`login:email:${emailNorm}`, 10, WINDOW_MS)
+  ) {
+    return invalid(429, "Demasiados intentos. Probá de nuevo en unos minutos.")
+  }
 
-    conn = await mysql.createConnection({
-      host: process.env.DB_HOST,
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_NAME
-    });
-
-    // Búsqueda case-insensitive REAL
-    const [rows]: any = await conn.execute(
-      "SELECT id, email, password, activo, rol, nombre, apellido FROM usuarios WHERE LOWER(email)=LOWER(?) LIMIT 1",
+  try {
+    const rows = (await executeQuery(
+      "SELECT id, email, password, activo, rol, nombre, apellido FROM usuarios WHERE LOWER(email) = ? LIMIT 1",
       [emailNorm]
-    );
+    )) as any[]
 
-    if (!rows.length) {
-      debug("Email no encontrado", { emailNorm });
-      return resp({ error: "Credenciales inválidas" }, 401, "email_not_found");
-    }
+    const user = rows[0]
+    // Usuarios creados con Google no tienen contraseña
+    if (!user || !user.password) return invalid()
 
-    const user = rows[0];
+    let storedHash = String(user.password).trim()
+    // Compatibilidad con hashes generados por PHP ($2y$ → $2b$)
+    if (storedHash.startsWith("$2y$")) storedHash = "$2b$" + storedHash.slice(4)
 
-    let storedHash: string = (user.password || "").toString();
-    storedHash = storedHash.trim();
+    const ok = await bcrypt.compare(passwordNorm, storedHash).catch(() => false)
+    if (!ok) return invalid()
 
-    // Compatibilidad hash PHP ($2y$ → $2b$)
-    if (storedHash.startsWith("$2y$")) {
-      storedHash = "$2b$" + storedHash.slice(4);
-    }
+    if (!user.activo) return invalid(403, "Usuario inactivo")
 
-    if (!(storedHash.startsWith("$2b$") || storedHash.startsWith("$2a$")) || storedHash.length !== 60) {
-      debug("Hash inválido", { prefix: storedHash.slice(0, 7), len: storedHash.length });
-      return resp({ error: "Error interno" }, 500, "bad_hash");
-    }
-
-    console.log("[LOGIN HASH DEBUG]", { storedLen: storedHash.length, storedPrefix: storedHash.slice(0,10) });
-    let ok = false;
-    try {
-      ok = await bcrypt.compare(passwordNorm, storedHash);
-      if (!ok) {
-        // hash de lo que llega (NO guardes esto en prod; quitar luego)
-        const testHash = await bcrypt.hash(passwordNorm, 12);
-        console.log("[LOGIN MISMATCH DETAILS]", {
-          emailNorm,
-          newHashPrefix: testHash.slice(0,10),
-          storedPrefix: storedHash.slice(0,10)
-        });
-      }
-    } catch (e:any) {
-      console.error("[LOGIN] compare error:", e.message);
-      return resp({ error: "Error interno" }, 500, "compare_error");
-    }
-
-    if (!ok) {
-      debug("Password mismatch", { emailNorm });
-      return resp({ error: "Credenciales inválidas" }, 401, "pwd_mismatch");
-    }
-
-    if (user.activo === 0) {
-      return resp({ error: "Usuario inactivo" }, 403, "inactive");
-    }
-
-    // --- Generar JWT ---
-    const tokenPayload = {
-      id: user.id,
+    const token = await createSessionToken({
+      userId: user.id,
       email: user.email,
-      rol: user.rol,
       nombre: user.nombre,
-      apellido: user.apellido
-    };
-
-    const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: "30d" });
+      rol: user.rol,
+    })
 
     const res = NextResponse.json({
       ok: true,
@@ -113,37 +68,13 @@ export async function POST(req: NextRequest) {
         email: user.email,
         rol: user.rol,
         nombre: user.nombre,
-        apellido: user.apellido
-      }
-    });
-    res.headers.set("x-login-version", ROUTE_VERSION);
-    res.headers.set("x-login-reason", "success");
-
-    // Cookie con el JWT
-    res.cookies.set("auth-token", token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 30
-    });
-
-    return res;
-  } catch (e: any) {
-    console.error("[LOGIN] Unexpected:", e);
-    return resp({ error: "Error interno" }, 500, "unexpected");
-  } finally {
-    if (conn) { try { await conn.end(); } catch {} }
+        apellido: user.apellido,
+      },
+    })
+    setSessionCookie(res, token)
+    return res
+  } catch (e) {
+    console.error("[LOGIN] Error inesperado:", e instanceof Error ? e.message : e)
+    return invalid(500, "Error interno")
   }
-}
-
-function resp(payload: any, status: number, reason: string) {
-  const r = NextResponse.json(payload, { status });
-  r.headers.set("x-login-version", ROUTE_VERSION);
-  r.headers.set("x-login-reason", reason);
-  return r;
-}
-
-function debug(msg: string, data?: any) {
-  if (DEBUG_LOGIN) console.log("[LOGIN DEBUG]", msg, data || "");
 }

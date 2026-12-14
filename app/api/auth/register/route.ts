@@ -1,122 +1,76 @@
-import { NextRequest, NextResponse } from 'next/server';
-import bcrypt from 'bcrypt';
-import { SignJWT } from 'jose';
-import { executeQuery } from '@/lib/database';
-import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server'
+import bcrypt from 'bcryptjs'
+import { executeQuery } from '@/lib/database'
+import { createSessionToken, setSessionCookie } from '@/lib/auth'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
-const JWT_SECRET = process.env.JWT_SECRET || 'tu-clave-jwt-ultra-segura-de-al-menos-32-caracteres-muy-larga-y-compleja-2024';
+export const runtime = 'nodejs'
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function fail(error: string, status = 400) {
+  return NextResponse.json({ success: false, error }, { status })
+}
 
 export async function POST(request: NextRequest) {
   try {
-    const { nombre, apellido, email, password, confirmPassword } = await request.json();
-
-    // Validaciones básicas
-    if (!nombre || !apellido || !email || !password || !confirmPassword) {
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Todos los campos son requeridos' 
-        },
-        { status: 400 }
-      );
+    if (!checkRateLimit(`register:ip:${getClientIp(request)}`, 10, 60 * 60 * 1000)) {
+      return fail('Demasiados registros desde esta conexión. Probá más tarde.', 429)
     }
 
+    const { nombre, apellido, email, password, confirmPassword } = await request.json()
+
+    if (![nombre, apellido, email, password, confirmPassword].every(v => typeof v === 'string' && v.trim())) {
+      return fail('Todos los campos son requeridos')
+    }
+
+    const emailNorm = email.trim().toLowerCase()
+    if (!EMAIL_REGEX.test(emailNorm) || emailNorm.length > 255) {
+      return fail('Email inválido')
+    }
     if (password !== confirmPassword) {
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Las contraseñas no coinciden' 
-        },
-        { status: 400 }
-      );
+      return fail('Las contraseñas no coinciden')
+    }
+    if (password.length < 8 || password.length > 128) {
+      return fail('La contraseña debe tener entre 8 y 128 caracteres')
     }
 
-    if (password.length < 6) {
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'La contraseña debe tener al menos 6 caracteres' 
-        },
-        { status: 400 }
-      );
-    }
-
-    // Verificar si el email ya existe
-    const checkEmailQuery = `
-      SELECT id FROM usuarios WHERE email = ?
-    `
-    const existingUser = await executeQuery(checkEmailQuery, [email]) as any[]
-    
+    const existingUser = (await executeQuery(
+      'SELECT id FROM usuarios WHERE LOWER(email) = ?',
+      [emailNorm]
+    )) as any[]
     if (existingUser.length > 0) {
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Este email ya está registrado' 
-        },
-        { status: 409 }
-      )
+      return fail('Este email ya está registrado', 409)
     }
 
-    // Encriptar contraseña
     const hashedPassword = await bcrypt.hash(password, 12)
+    const result = (await executeQuery(
+      `INSERT INTO usuarios (nombre, apellido, email, password, rol, activo, fecha_creacion)
+       VALUES (?, ?, ?, ?, 'contador', TRUE, NOW())`,
+      [nombre.trim(), apellido.trim(), emailNorm, hashedPassword]
+    )) as any
 
-    // Insertar nuevo usuario
-    const insertQuery = `
-      INSERT INTO usuarios (nombre, apellido, email, password, rol, activo, fecha_creacion)
-      VALUES (?, ?, ?, ?, 'contador', TRUE, NOW())
-    `
-    
-    const result = await executeQuery(insertQuery, [nombre, apellido, email, hashedPassword]) as any
-    const userId = result.insertId
+    const usuario = ((await executeQuery(
+      'SELECT id, email, nombre, apellido, rol, activo FROM usuarios WHERE id = ?',
+      [result.insertId]
+    )) as any[])[0]
 
-    // Obtener el usuario creado
-    const getUserQuery = `
-      SELECT id, email, nombre, apellido, rol, activo 
-      FROM usuarios 
-      WHERE id = ?
-    `
-    const newUser = await executeQuery(getUserQuery, [userId]) as any[]
-    const usuario = newUser[0]
-
-    // Generar JWT token usando jose
-    const secret = new TextEncoder().encode(JWT_SECRET)
-    const token = await new SignJWT({ 
-      userId: usuario.id, 
-      email: usuario.email, 
+    const token = await createSessionToken({
+      userId: usuario.id,
+      email: usuario.email,
       nombre: usuario.nombre,
-      rol: usuario.rol
+      rol: usuario.rol,
     })
-      .setProtectedHeader({ alg: 'HS256' })
-      .setIssuedAt()
-      .setExpirationTime('7d')
-      .sign(secret)
 
-    // Configurar cookie httpOnly
-    const cookieStore = await cookies()
-    cookieStore.set('auth-token', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60, // 7 días
-      path: '/'
-    })
-    
-    console.log('[REGISTER] Usuario registrado exitosamente:', usuario.email)
-    
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       data: usuario,
-      message: 'Usuario registrado exitosamente'
+      message: 'Usuario registrado exitosamente',
     })
-    
+    setSessionCookie(response, token)
+    return response
   } catch (error) {
-    console.error('Error en registro:', error)
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Error interno del servidor' 
-      },
-      { status: 500 }
-    )
+    console.error('Error en registro:', error instanceof Error ? error.message : error)
+    return fail('Error interno del servidor', 500)
   }
 }

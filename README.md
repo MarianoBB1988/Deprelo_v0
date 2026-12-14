@@ -15,19 +15,23 @@ El sistema implementa un estricto aislamiento de datos que garantiza que los usu
 
 El sistema utiliza una configuración basada en el entorno para administrar conexiones de bases de datos, secretos de autenticación y configuraciones de implementación en entornos de desarrollo y producción.
 
+### Puesta en marcha
+
+1. `npm install` (el archivo `.npmrc` ya activa `legacy-peer-deps`).
+2. Copiar `.env.example` a `.env.local` y completar los valores.
+3. Crear la base con los scripts de `database/` (`schema.sql`, `parametros_anuales.sql`,
+   `migrate_multi_tenant_fixed.sql`, `add_google_auth.sql`, `migrate_unique_por_usuario.sql`).
+4. `npm run dev`
+
 ### Variables de Configuración
 
-| Categoría de configuración | Variables | Propósito |
-|---------------------------|-----------|-----------|
-| Base de datos | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Parámetros de conexión MySQL |
-| Seguridad JWT | `JWT_SECRET`, `NEXTAUTH_SECRET` | Firma de tokens y gestión de sesiones |
-| Google OAuth | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_MODE` | Integración de autenticación de Google |
-| Tiempo de ejecución | `NODE_ENV`, `NEXTAUTH_URL` | Comportamiento específico del entorno |
+| Categoría | Variables | Propósito |
+|-----------|-----------|-----------|
+| Base de datos | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexión MySQL |
+| Sesiones | `JWT_SECRET` | Firma de la cookie de sesión. Obligatoria, 32+ caracteres aleatorios |
+| Google Sign-In | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Opcional. Sin ella no se muestra el botón de Google |
 
-### Archivos de configuración:
-- `.env.local` (líneas 1-28, 8-9)
-- `.env.produccion` (líneas 1-15)
-- `package.json` (líneas 54-55)
+Los archivos `.env*` reales no se versionan; la plantilla es `.env.example`.
 
 ## Flujo de Trabajo de Desarrollo e Implementación
 
@@ -49,11 +53,6 @@ Esta documentación establece las bases para comprender el **Sistema de Gestión
 - **Arquitectura multiinquilino**: Soporte para múltiples usuarios
 - **Seguridad avanzada**: Aislamiento de datos por usuario
 - **Tecnologías modernas**: Stack web actualizado
-
-### Referencias de archivos:
-- `README.md` (líneas 1-30)
-- `.env.local` (líneas 1-28)
-- `.env.produccion` (líneas 1-15)
 
 ---
 

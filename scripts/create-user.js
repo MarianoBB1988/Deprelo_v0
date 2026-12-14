@@ -4,7 +4,7 @@
  * Uso: node scripts/create-user.js <email> <password> <nombre> [apellido] [rol]
  */
 
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const mysql = require('mysql2/promise');
 require('dotenv').config({ path: '.env.local' });
 

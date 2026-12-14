@@ -1,5 +1,4 @@
 // Exportar todos los servicios
-export { UsuarioService } from './usuario.service'
 export { CategoriaService } from './categoria.service'
 export { ClienteService } from './cliente.service'
 export { ActivoService } from './activo.service'

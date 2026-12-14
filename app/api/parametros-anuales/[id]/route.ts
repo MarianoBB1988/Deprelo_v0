@@ -4,7 +4,7 @@ import { getUserIdFromRequest } from '@/lib/auth-middleware'
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const userId = await getUserIdFromRequest(request)
@@ -22,7 +22,7 @@ export async function PUT(
     }
 
     const data = await request.json()
-    const parametroId = parseInt(params.id)
+    const parametroId = parseInt((await params).id)
     
     await ParametroAnualService.actualizarParametro(parametroId, data, userId)
     
@@ -44,7 +44,7 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const userId = await getUserIdFromRequest(request)
@@ -61,7 +61,7 @@ export async function DELETE(
       )
     }
 
-    const parametroId = parseInt(params.id)
+    const parametroId = parseInt((await params).id)
     
     await ParametroAnualService.eliminarParametro(parametroId, userId)
     

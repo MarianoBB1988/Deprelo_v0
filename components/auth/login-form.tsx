@@ -1,13 +1,14 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Building2, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
 
 export function LoginForm() {
   const [email, setEmail] = useState("")
@@ -15,8 +16,6 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [showGoogleEmailDialog, setShowGoogleEmailDialog] = useState(false)
-  const [googleEmail, setGoogleEmail] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -36,7 +35,6 @@ export function LoginForm() {
       })
 
       const data = await response.json()
-      console.log('[LOGIN RESPONSE]', data)
 
       if (!response.ok || !data.ok) {
         throw new Error(data.error || 'Credenciales inválidas')
@@ -51,56 +49,60 @@ export function LoginForm() {
     }
   }
 
-  const handleGoogleLogin = async () => {
-    setShowGoogleEmailDialog(true)
-  }
+  // Inicio de sesión con Google (Google Identity Services).
+  // Google firma el ID token y el servidor lo verifica en /api/auth/google.
+  const googleButtonRef = useRef<HTMLDivElement>(null)
 
-  const handleGoogleEmailSubmit = async () => {
-    if (!googleEmail) {
-      setError('Por favor ingresa tu email de Gmail')
-      return
-    }
+  useEffect(() => {
+    const clientId = GOOGLE_CLIENT_ID
+    if (!clientId) return
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(googleEmail)) {
-      setError('Por favor ingresa un email válido')
-      return
-    }
-
-    setShowGoogleEmailDialog(false)
-    setIsLoading(true)
-    setError("")
-
-    try {
-      const mockGoogleData = {
-        email: googleEmail,
-        name: googleEmail.split('@')[0],
-        given_name: googleEmail.split('@')[0],
-        family_name: "Usuario",
-        picture: "https://via.placeholder.com/150"
+    const handleCredential = async ({ credential }: { credential: string }) => {
+      setIsLoading(true)
+      setError("")
+      try {
+        const response = await fetch('/api/auth/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ credential }),
+        })
+        const data = await response.json()
+        if (!response.ok || !data.ok) {
+          throw new Error(data.error || 'Error en la autenticación con Google')
+        }
+        window.location.href = '/dashboard'
+      } catch (error: any) {
+        setError(error.message || 'Error inesperado')
+        setIsLoading(false)
       }
+    }
 
-      const response = await fetch('/api/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: 'mock-google-token', mockData: mockGoogleData }),
+    const init = () => {
+      if (!window.google || !googleButtonRef.current) return
+      window.google.accounts.id.initialize({ client_id: clientId, callback: handleCredential })
+      window.google.accounts.id.renderButton(googleButtonRef.current, {
+        theme: 'outline',
+        size: 'large',
+        text: 'signin_with',
+        width: String(googleButtonRef.current.offsetWidth || 320),
       })
-
-      const data = await response.json()
-      console.log('[GOOGLE LOGIN RESPONSE]', data)
-
-      if (!response.ok || !data.ok) {
-        throw new Error(data.error || 'Error en la autenticación con Google')
-      }
-
-      window.location.href = '/dashboard'
-    } catch (error: any) {
-      setError(error.message || 'Error inesperado')
-    } finally {
-      setIsLoading(false)
-      setGoogleEmail("")
     }
-  }
+
+    if (window.google) {
+      init()
+      return
+    }
+    const existing = document.querySelector<HTMLScriptElement>('script[src="https://accounts.google.com/gsi/client"]')
+    const script = existing ?? document.createElement('script')
+    if (!existing) {
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.async = true
+      script.defer = true
+      document.head.appendChild(script)
+    }
+    script.addEventListener('load', init)
+    return () => script.removeEventListener('load', init)
+  }, [])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
@@ -172,52 +174,19 @@ export function LoginForm() {
             </Button>
           </form>
 
-          <div className="mt-4 text-center">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleGoogleLogin}
-              disabled={isLoading}
-            >
-              Iniciar sesión con Google
-            </Button>
-          </div>
+          {GOOGLE_CLIENT_ID && (
+            <>
+              <div className="my-4 flex items-center gap-2 text-xs text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                o
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <div ref={googleButtonRef} className="flex w-full justify-center" />
+            </>
+          )}
         </CardContent>
       </Card>
 
-      {/* Modal para Google email simulado */}
-      <Dialog open={showGoogleEmailDialog} onOpenChange={setShowGoogleEmailDialog}>
-        <DialogContent className="mx-4 sm:mx-0 sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Ingresa con Google</DialogTitle>
-            <DialogDescription>
-              Para simular el login con Google, ingresa tu email de Gmail.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="google-email">Tu email de Gmail</Label>
-              <Input
-                id="google-email"
-                type="email"
-                placeholder="tu.email@gmail.com"
-                value={googleEmail}
-                onChange={(e) => setGoogleEmail(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleGoogleEmailSubmit() }}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setShowGoogleEmailDialog(false); setGoogleEmail(""); setError("") }}>
-              Cancelar
-            </Button>
-            <Button onClick={handleGoogleEmailSubmit} disabled={!googleEmail || isLoading}>
-              {isLoading ? "Autenticando..." : "Continuar"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

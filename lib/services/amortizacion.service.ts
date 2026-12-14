@@ -398,7 +398,7 @@ export class AmortizacionService {
   static async actualizarAmortizacion(id: number, datos: {
     cuota_amortizacion?: number
     observaciones?: string
-  }): Promise<ApiResponse<any>> {
+  }, userId: number): Promise<ApiResponse<any>> {
     try {
       const campos = []
       const valores = []
@@ -424,10 +424,13 @@ export class AmortizacionService {
       valores.push(id)
 
       // Obtener la amortización actual
+      // Obtener la amortización actual, solo si el activo pertenece al usuario
       const amortizacionQuery = `
-        SELECT * FROM amortizaciones WHERE id = ?
+        SELECT am.* FROM amortizaciones am
+        INNER JOIN activos a ON am.activo_id = a.id
+        WHERE am.id = ? AND a.usuario_id = ?
       `
-      const amortizacionResult = await executeQuery(amortizacionQuery, [id])
+      const amortizacionResult = await executeQuery(amortizacionQuery, [id, userId])
       
       if ((amortizacionResult as any[]).length === 0) {
         return {

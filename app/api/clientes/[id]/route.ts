@@ -3,9 +3,7 @@ import { ClienteService } from '@/lib/services/cliente.service'
 import { getUserIdFromRequest } from '@/lib/auth-middleware'
 
 interface RouteParams {
-  params: {
-    id: string
-  }
+  params: Promise<{ id: string }>
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {

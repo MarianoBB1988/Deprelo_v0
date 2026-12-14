@@ -261,8 +261,16 @@ export class ActivoService {
   }
 
   // Eliminar activo (soft delete)
-  static async eliminar(id: number): Promise<ApiResponse<boolean>> {
+  static async eliminar(id: number, userId: number): Promise<ApiResponse<boolean>> {
     try {
+      const existe = await executeQuery(
+        'SELECT id FROM activos WHERE id = ? AND usuario_id = ? AND activo = TRUE',
+        [id, userId]
+      ) as any[]
+      if (existe.length === 0) {
+        return { success: false, error: 'Activo no encontrado' }
+      }
+
       // Verificar si hay amortizaciones asociadas
       const amortizacionesQuery = `
         SELECT COUNT(*) as count FROM amortizaciones 
@@ -281,9 +289,9 @@ export class ActivoService {
       const query = `
         UPDATE activos 
         SET activo = FALSE 
-        WHERE id = ?
+        WHERE id = ? AND usuario_id = ?
       `
-      await executeQuery(query, [id])
+      await executeQuery(query, [id, userId])
 
       return {
         success: true,
